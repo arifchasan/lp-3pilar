@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test output and coverage
+coverage/
+.vitest/
+test-results/
+
+# Database dumps
+backups/
+*.sql.gz
+*.dump
+
+# Uploads (if enabled)
+uploads/
+
+# Editor / OS artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# PM2
+.pm2/
+pm2-*.log
+
+# Build output
+dist/
+build/
+tmp/

@@ -1,0 +1,239 @@
+<%- include('../partials/head') %>
+
+<div class="container">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">History</p>
+      <h1>Measurements</h1>
+      <p class="muted">Every reading, with its calculated BMI and category.</p>
+    </div>
+    <div class="heading-actions">
+      <a
+        class="button button-ghost"
+        href="/measurements/export<%= buildQuery({ from: filters.from, to: filters.to }) %>"
+      >
+        Export CSV
+      </a>
+      <a class="button" href="#add-measurement">Add measurement</a>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="filters-heading">
+    <div class="card-header">
+      <div>
+        <h2 id="filters-heading">Filter history</h2>
+        <p class="muted">Narrow the list by measurement date.</p>
+      </div>
+    </div>
+    <form method="get" action="/measurements" class="filter-form">
+      <div class="field">
+        <label for="from">From</label>
+        <input id="from" name="from" type="date" value="<%= filters.from %>" />
+        <%- include('../partials/field-error', { id: 'from-error', message: filterErrors.from }) %>
+      </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input id="to" name="to" type="date" value="<%= filters.to %>" />
+        <%- include('../partials/field-error', { id: 'to-error', message: filterErrors.to }) %>
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="button button-small">Apply</button>
+        <a class="button button-ghost button-small" href="/measurements">Clear</a>
+      </div>
+    </form>
+  </section>
+
+  <div class="measurements-layout">
+    <section class="card" id="add-measurement" aria-labelledby="add-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="add-heading">Add measurement</h2>
+          <p class="muted">Weight and height produce your BMI instantly.</p>
+        </div>
+      </div>
+
+      <form method="post" action="/measurements" data-validate novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="returnTo" value="/measurements" />
+
+        <div class="field">
+          <label for="weightKg">Weight (kg)</label>
+          <input
+            id="weightKg"
+            name="weightKg"
+            type="number"
+            inputmode="decimal"
+            min="20"
+            max="400"
+            step="0.1"
+            required
+            value="<%= values.weightKg || '' %>"
+            <%- errors.weightKg ? 'aria-invalid="true" aria-describedby="weight-error"' : '' %>
+          />
+          <%- include('../partials/field-error', { id: 'weight-error', message: errors.weightKg }) %>
+        </div>
+
+        <div class="field">
+          <label for="heightCm">Height (cm)</label>
+          <input
+            id="heightCm"
+            name="heightCm"
+            type="number"
+            inputmode="decimal"
+            min="80"
+            max="260"
+            step="0.1"
+            value="<%= values.heightCm || (currentUser.heightCm || '') %>"
+            aria-describedby="height-hint<% if (errors.heightCm) { %> height-error<% } %>"
+            <%- errors.heightCm ? 'aria-invalid="true"' : '' %>
+          />
+          <p class="field-hint" id="height-hint">Used for this measurement and saved to your profile.</p>
+          <%- include('../partials/field-error', { id: 'height-error', message: errors.heightCm }) %>
+        </div>
+
+        <div class="field">
+          <label for="measuredAt">Measured at <span class="optional">UTC</span></label>
+          <input
+            id="measuredAt"
+            name="measuredAt"
+            type="datetime-local"
+            value="<%= values.measuredAt %>"
+            <%- errors.measuredAt ? 'aria-invalid="true" aria-describedby="measured-error"' : '' %>
+          />
+          <%- include('../partials/field-error', { id: 'measured-error', message: errors.measuredAt }) %>
+        </div>
+
+        <div class="field">
+          <label for="notes">Notes <span class="optional">optional</span></label>
+          <textarea
+            id="notes"
+            name="notes"
+            rows="3"
+            maxlength="500"
+            aria-describedby="notes-hint<% if (errors.notes) { %> notes-error<% } %>"
+            <%- errors.notes ? 'aria-invalid="true"' : '' %>
+          ><%= values.notes || '' %></textarea>
+          <p class="field-hint" id="notes-hint">Up to 500 characters, visible only to you.</p>
+          <%- include('../partials/field-error', { id: 'notes-error', message: errors.notes }) %>
+        </div>
+
+        <button type="submit" class="button button-block" data-loading-text="Saving…">Save measurement</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="history-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="history-heading">History</h2>
+          <p class="muted">
+            <% if (pagination.total > 0) { %>
+              Showing <%= pagination.from %>&ndash;<%= pagination.to %> of <%= pagination.total %>
+            <% } else { %>
+              No results for the selected filters
+            <% } %>
+          </p>
+        </div>
+      </div>
+
+      <% if (items.length > 0) { %>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">All measurements</caption>
+            <thead>
+              <tr>
+                <th scope="col">Measured</th>
+                <th scope="col">Weight</th>
+                <th scope="col">BMI</th>
+                <th scope="col">Category</th>
+                <th scope="col">Notes</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% items.forEach(function (item) { %>
+                <tr>
+                  <td data-label="Measured"><%= format.formatDateTime(item.measuredAt) %></td>
+                  <td data-label="Weight"><%= format.formatWeight(item.weightKg) %></td>
+                  <td data-label="BMI"><%= format.formatBmi(item.bmi) %></td>
+                  <td data-label="Category">
+                    <span class="badge badge-<%= item.categoryTone %>"><%= item.categoryLabel %></span>
+                  </td>
+                  <td data-label="Notes" class="notes-cell"><%= item.notes || '—' %></td>
+                  <td class="table-actions">
+                    <a href="/measurements/<%= item.id %>/edit">Edit</a>
+                    <form
+                      method="post"
+                      action="/measurements/<%= item.id %>/delete"
+                      class="inline-form"
+                      data-confirm="This measurement will be permanently deleted."
+                    >
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <button type="submit" class="link-button link-danger">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <% if (pagination.totalPages > 1) { %>
+          <nav class="pagination" aria-label="Measurement pages">
+            <% if (pagination.hasPrev) { %>
+              <a
+                class="button button-ghost button-small"
+                href="/measurements<%= buildQuery({ page: pagination.prevPage, from: filters.from, to: filters.to }) %>"
+                rel="prev"
+              >
+                Previous
+              </a>
+            <% } %>
+            <ul class="page-list">
+              <% pagination.pages.forEach(function (pageNumber) { %>
+                <li>
+                  <% if (pageNumber === pagination.page) { %>
+                    <span class="page-link is-current" aria-current="page"><%= pageNumber %></span>
+                  <% } else { %>
+                    <a
+                      class="page-link"
+                      href="/measurements<%= buildQuery({ page: pageNumber, from: filters.from, to: filters.to }) %>"
+                    >
+                      <%= pageNumber %>
+                    </a>
+                  <% } %>
+                </li>
+              <% }); %>
+            </ul>
+            <% if (pagination.hasNext) { %>
+              <a
+                class="button button-ghost button-small"
+                href="/measurements<%= buildQuery({ page: pagination.nextPage, from: filters.from, to: filters.to }) %>"
+                rel="next"
+              >
+                Next
+              </a>
+            <% } %>
+          </nav>
+        <% } %>
+      <% } else { %>
+        <div class="empty-state">
+          <h3>No measurements found</h3>
+          <p>
+            <% if (filters.from || filters.to) { %>
+              Try a wider date range, or clear the filters.
+            <% } else { %>
+              Add your first measurement to start tracking your BMI.
+            <% } %>
+          </p>
+          <% if (filters.from || filters.to) { %>
+            <a class="button button-small" href="/measurements">Clear filters</a>
+          <% } else { %>
+            <a class="button button-small" href="#add-measurement">Add measurement</a>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

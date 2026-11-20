@@ -1,0 +1,11 @@
+<% if (typeof flash !== 'undefined' && flash) { %>
+  <div
+    class="alert alert-<%= flash.type %>"
+    role="<%= flash.type === 'danger' || flash.type === 'warning' ? 'alert' : 'status' %>"
+  >
+    <p><%= flash.message %></p>
+    <button type="button" class="alert-dismiss" data-dismiss-alert aria-label="Dismiss message">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+<% } %>

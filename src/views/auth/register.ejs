@@ -1,0 +1,128 @@
+<%- include('../partials/head') %>
+
+<div class="container">
+  <div class="auth-layout">
+    <section class="auth-intro" aria-labelledby="intro-heading">
+      <p class="eyebrow">Create your account</p>
+      <h1 id="intro-heading">A clear baseline for your health journey.</h1>
+      <p class="lead">
+        Your first measurement takes under a minute. Add your height once and every future
+        measurement instantly gets a BMI value, category and trend point.
+      </p>
+      <ul class="feature-list">
+        <li>Free, private BMI tracking</li>
+        <li>Export your history as CSV at any time</li>
+        <li>Set a target weight and follow your progress</li>
+      </ul>
+    </section>
+
+    <section class="card auth-card" aria-labelledby="register-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="register-heading">Create account</h2>
+          <p class="muted">It only takes a moment.</p>
+        </div>
+      </div>
+
+      <% if (formError) { %>
+        <div class="alert alert-danger" role="alert"><p><%= formError %></p></div>
+      <% } %>
+
+      <form method="post" action="/register" data-validate novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+        <div class="field">
+          <label for="name">Full name</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            minlength="2"
+            maxlength="120"
+            value="<%= values.name || '' %>"
+            data-rule="name"
+            <%- errors.name ? 'aria-invalid="true" aria-describedby="name-error"' : '' %>
+          />
+          <%- include('../partials/field-error', { id: 'name-error', message: errors.name }) %>
+        </div>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            required
+            value="<%= values.email || '' %>"
+            data-rule="email"
+            <%- errors.email ? 'aria-invalid="true" aria-describedby="email-error"' : '' %>
+          />
+          <%- include('../partials/field-error', { id: 'email-error', message: errors.email }) %>
+        </div>
+
+        <div class="field">
+          <label for="heightCm">Height (cm) <span class="optional">optional</span></label>
+          <input
+            id="heightCm"
+            name="heightCm"
+            type="number"
+            inputmode="decimal"
+            min="80"
+            max="260"
+            step="0.1"
+            value="<%= values.heightCm || '' %>"
+            aria-describedby="height-hint<% if (errors.heightCm) { %> height-error<% } %>"
+            <%- errors.heightCm ? 'aria-invalid="true"' : '' %>
+          />
+          <p class="field-hint" id="height-hint">You can add or change this later in your profile.</p>
+          <%- include('../partials/field-error', { id: 'height-error', message: errors.heightCm }) %>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength="10"
+            aria-describedby="password-hint<% if (errors.password) { %> password-error<% } %>"
+            <%- errors.password ? 'aria-invalid="true"' : '' %>
+          />
+          <p class="field-hint" id="password-hint">
+            At least 10 characters, including a letter and a number.
+          </p>
+          <%- include('../partials/field-error', { id: 'password-error', message: errors.password }) %>
+        </div>
+
+        <div class="field">
+          <label for="confirmPassword">Confirm password</label>
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+            data-rule="match"
+            data-match-target="password"
+            <%- errors.confirmPassword ? 'aria-invalid="true" aria-describedby="confirm-error"' : '' %>
+          />
+          <%- include('../partials/field-error', { id: 'confirm-error', message: errors.confirmPassword }) %>
+        </div>
+
+        <button type="submit" class="button button-block" data-loading-text="Creating account…">
+          Create account
+        </button>
+      </form>
+
+      <p class="auth-switch">Already registered? <a href="/login">Sign in</a></p>
+    </section>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

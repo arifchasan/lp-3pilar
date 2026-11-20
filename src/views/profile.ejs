@@ -1,0 +1,193 @@
+<%- include('partials/head') %>
+
+<div class="container">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Account</p>
+      <h1>Your profile</h1>
+      <p class="muted">Height and target weight power your BMI calculations.</p>
+    </div>
+  </div>
+
+  <div class="profile-layout">
+    <aside class="card" aria-labelledby="account-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="account-heading">Account</h2>
+          <p class="muted">Identity and access.</p>
+        </div>
+      </div>
+      <div class="avatar-large" aria-hidden="true"><%= account.initials %></div>
+      <dl class="detail-list">
+        <div>
+          <dt>Name</dt>
+          <dd><%= account.name %></dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd class="break-word"><%= account.email %></dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd><span class="badge badge-neutral"><%= account.role %></span></dd>
+        </div>
+        <div>
+          <dt>Member since</dt>
+          <dd><%= format.formatDate(account.createdAt) %></dd>
+        </div>
+        <div>
+          <dt>Last sign-in</dt>
+          <dd><%= account.lastLoginAt ? format.formatDateTime(account.lastLoginAt) : 'First session' %></dd>
+        </div>
+        <% if (account.healthyRange) { %>
+          <div>
+            <dt>Healthy weight range</dt>
+            <dd><%= account.healthyRange.minKg %> &ndash; <%= account.healthyRange.maxKg %> kg</dd>
+          </div>
+        <% } %>
+      </dl>
+    </aside>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="details-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="details-heading">Personal details</h2>
+            <p class="muted">Used for every BMI calculation.</p>
+          </div>
+        </div>
+
+        <form method="post" action="/profile" data-validate novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="field">
+            <label for="name">Full name</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              minlength="2"
+              maxlength="120"
+              value="<%= values.name %>"
+              data-rule="name"
+              <%- errors.name ? 'aria-invalid="true" aria-describedby="name-error"' : '' %>
+            />
+            <%- include('partials/field-error', { id: 'name-error', message: errors.name }) %>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="heightCm">Height (cm)</label>
+              <input
+                id="heightCm"
+                name="heightCm"
+                type="number"
+                inputmode="decimal"
+                min="80"
+                max="260"
+                step="0.1"
+                required
+                value="<%= values.heightCm %>"
+                <%- errors.heightCm ? 'aria-invalid="true" aria-describedby="height-error"' : '' %>
+              />
+              <%- include('partials/field-error', { id: 'height-error', message: errors.heightCm }) %>
+            </div>
+
+            <div class="field">
+              <label for="targetWeightKg">Target weight (kg) <span class="optional">optional</span></label>
+              <input
+                id="targetWeightKg"
+                name="targetWeightKg"
+                type="number"
+                inputmode="decimal"
+                min="20"
+                max="400"
+                step="0.1"
+                value="<%= values.targetWeightKg %>"
+                <%- errors.targetWeightKg ? 'aria-invalid="true" aria-describedby="target-error"' : '' %>
+              />
+              <%- include('partials/field-error', { id: 'target-error', message: errors.targetWeightKg }) %>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="birthDate">Date of birth <span class="optional">optional</span></label>
+            <input
+              id="birthDate"
+              name="birthDate"
+              type="date"
+              value="<%= values.birthDate %>"
+              <%- errors.birthDate ? 'aria-invalid="true" aria-describedby="birth-error"' : '' %>
+            />
+            <%- include('partials/field-error', { id: 'birth-error', message: errors.birthDate }) %>
+          </div>
+
+          <button type="submit" class="button" data-loading-text="Saving…">Save details</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="password-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="password-heading">Change password</h2>
+            <p class="muted">All other sessions are signed out after a change.</p>
+          </div>
+        </div>
+
+        <form method="post" action="/profile/password" data-validate novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="field">
+            <label for="currentPassword">Current password</label>
+            <input
+              id="currentPassword"
+              name="currentPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+              <%- passwordErrors.currentPassword ? 'aria-invalid="true" aria-describedby="current-error"' : '' %>
+            />
+            <%- include('partials/field-error', { id: 'current-error', message: passwordErrors.currentPassword }) %>
+          </div>
+
+          <div class="field">
+            <label for="newPassword">New password</label>
+            <input
+              id="newPassword"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="10"
+              aria-describedby="new-password-hint"
+              <%- passwordErrors.newPassword ? 'aria-invalid="true"' : '' %>
+            />
+            <p class="field-hint" id="new-password-hint">At least 10 characters with a letter and a number.</p>
+            <%- include('partials/field-error', { id: 'new-password-error', message: passwordErrors.newPassword }) %>
+          </div>
+
+          <div class="field">
+            <label for="confirmPassword">Confirm new password</label>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              required
+              data-rule="match"
+              data-match-target="newPassword"
+              <%- passwordErrors.confirmPassword ? 'aria-invalid="true" aria-describedby="confirm-new-error"' : '' %>
+            />
+            <%- include('partials/field-error', { id: 'confirm-new-error', message: passwordErrors.confirmPassword }) %>
+          </div>
+
+          <button type="submit" class="button button-ghost" data-loading-text="Updating…">Update password</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

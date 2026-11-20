@@ -1,0 +1,26 @@
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          <strong><%= app.name %></strong>
+          <span class="muted">v<%= app.version %> &middot; <%= app.environment %></span>
+        </p>
+        <p class="muted small">
+          BMI is a screening indicator, not a diagnosis. Discuss health decisions with a clinician.
+        </p>
+      </div>
+    </footer>
+
+    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+      <form method="dialog" class="confirm-body">
+        <h2 id="confirm-title">Please confirm</h2>
+        <p id="confirm-message">Are you sure?</p>
+        <div class="confirm-actions">
+          <button value="cancel" class="button button-ghost" type="submit">Cancel</button>
+          <button value="confirm" class="button button-danger" type="submit">Delete</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

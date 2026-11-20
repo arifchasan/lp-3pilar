@@ -1,0 +1,10 @@
+node_modules
+coverage
+logs
+package-lock.json
+.DS_Store
+
+# EJS templates, docs and infra files are maintained by hand
+src/views
+README.md
+deployment

@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+
+<div class="container">
+  <section class="card error-card" aria-labelledby="error-heading">
+    <p class="error-code"><%= status %></p>
+    <h1 id="error-heading"><%= title %></h1>
+    <p class="lead"><%= message %></p>
+
+    <% if (typeof requestId !== 'undefined' && requestId) { %>
+      <p class="muted small">
+        Reference: <code><%= requestId %></code>
+      </p>
+    <% } %>
+
+    <div class="error-actions">
+      <a class="button" href="<%= currentUser ? '/dashboard' : '/login' %>">
+        <%= currentUser ? 'Back to dashboard' : 'Go to sign in' %>
+      </a>
+      <a class="button button-ghost" href="/">Home</a>
+    </div>
+
+    <% if (typeof showDetails !== 'undefined' && showDetails) { %>
+      <details class="error-details">
+        <summary>Technical details (development only)</summary>
+        <pre><%= showDetails %></pre>
+      </details>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../partials/footer') %>
