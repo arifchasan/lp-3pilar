@@ -12,7 +12,7 @@ plus enrollment. Dibangun dengan **Node.js + Express + MySQL + EJS**, asisten up
 | **Enrollment** | Tiap orang yang di-enroll selesai jika Form, DP, PR dan Pelunasan dicentang. Progres pilar = jumlah enrollment selesai (pecahan) / target enroll. Setelah keempat langkah lengkap muncul pilihan **Basic** (LP 201: November, Desember, Januari). |
 | **CS** (Community Service) | Target total 13 jam (`CS_TARGET_HOURS`), dicatat per minggu. |
 | **LS** (Leadership Study) | Satu buku aktif: total halaman + halaman terbaca (isi total atau tambahan). Buku selesai → boleh mulai buku baru. Progres pilar = (buku selesai + porsi buku aktif) / target jumlah buku. |
-| **Masuk** | Cukup email. Email sudah ada → langsung masuk; email baru → isi nama + wajib pilih **LP** (mis. 201) dan **SG** (Small Group). Peserta lama tanpa LP/SG diarahkan ke `/lengkapi`. |
+| **Masuk** | Email lalu password. Email sudah ada → masukkan password (peserta lama yang belum punya password membuatnya di sini); email baru → isi nama, wajib pilih **LP** (mis. 201) dan **SG** (Small Group), dan buat password (min. 8 karakter, disimpan dengan scrypt). Password bisa diganti di Profil. Peserta lama tanpa LP/SG diarahkan ke `/lengkapi`. |
 | **Wizard pertama kali** (`/mulai`) | Setelah daftar, peserta wajib mengisi PPG 1, PPG 2, PPG 3, target enroll (jumlah orang) dan target LS (jumlah buku, opsional langsung buku pertama). Bisa dilanjutkan kapan saja; aplikasi baru terbuka setelah selesai. |
 | **Laporan Senior & Koordinator** | Terbuka tanpa login di `/laporan`: semua LP, ringkasan, tabel semua peserta, detail per orang, per SG dan per LP. Bisa dicetak / disimpan PDF. |
 | **Peringkat & Laporan** | Skor = rata-rata progres PPG, Enrollment, CS, LS. Tab **Ringkasan** (periode LP, % yang harus sudah dicapai hari ini, rata-rata per pilar, status on track/tertinggal, teratas & perlu perhatian), **Individu** (detail tiap peserta: sebelumnya, deklarasi, sekarang, %), **Per SG** dan **Per LP**. |
@@ -71,6 +71,7 @@ npm run lp -- list
 npm run lp -- add 202 "Nama SG 1" "Nama SG 2"
 npm run lp -- basic 202 Februari Maret April   # pilihan Basic, sesuai urutan
 npm run lp -- periode 201 2026-09-01 2027-01-31  # periode program (untuk % yang harus dicapai)
+npm run user -- reset-sandi nama@email.com        # lupa password: peserta membuat password baru saat masuk
 ```
 
 ## Struktur

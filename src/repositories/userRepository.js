@@ -19,13 +19,31 @@ async function findByEmail(email) {
   return rows[0] || null;
 }
 
-async function create({ email, name, lpId = null, sgId = null }) {
+async function create({ email, name, passwordHash = null, lpId = null, sgId = null }) {
   const result = await database.execute(
-    `INSERT INTO users (email, name, lp_id, sg_id, last_login_at)
-     VALUES (?, ?, ?, ?, UTC_TIMESTAMP())`,
-    [email, name, lpId, sgId],
+    `INSERT INTO users (email, name, password_hash, lp_id, sg_id, last_login_at)
+     VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())`,
+    [email, name, passwordHash, lpId, sgId],
   );
   return result.insertId;
+}
+
+/** The stored password hash (never part of the regular user row). */
+async function findPasswordHash(id) {
+  const rows = await database.execute('SELECT password_hash FROM users WHERE id = ? LIMIT 1', [id]);
+  return rows[0]?.password_hash || null;
+}
+
+async function setPasswordHash(id, passwordHash) {
+  await database.execute('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}
+
+/** Clears a password so the participant creates a new one at the next sign-in. */
+async function clearPasswordByEmail(email) {
+  const result = await database.execute('UPDATE users SET password_hash = NULL WHERE email = ?', [
+    email,
+  ]);
+  return result.affectedRows > 0;
 }
 
 async function touchLogin(id) {
@@ -73,6 +91,9 @@ module.exports = {
   findById,
   findByEmail,
   create,
+  findPasswordHash,
+  setPasswordHash,
+  clearPasswordByEmail,
   touchLogin,
   updateName,
   updateGroup,

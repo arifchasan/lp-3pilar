@@ -18,9 +18,11 @@ const router = express.Router();
 // Laporan senior & koordinator: terbuka, tanpa login.
 router.get('/laporan', report.reportHeaders, report.show);
 
-// Masuk cukup dengan email; peserta baru mengisi nama di langkah kedua.
+// Masuk: email dulu, lalu password (peserta lama) atau data diri + password (peserta baru).
 router.get('/masuk', requireGuest, authController.showEmail);
 router.post('/masuk', authLimiter, requireGuest, authController.submitEmail);
+router.get('/masuk/sandi', requireGuest, authController.showPassword);
+router.post('/masuk/sandi', authLimiter, requireGuest, authController.submitPassword);
 router.get('/masuk/nama', requireGuest, authController.showName);
 router.post('/masuk/nama', authLimiter, requireGuest, authController.submitName);
 router.post('/keluar', requireAuth, authController.logout);
@@ -46,6 +48,8 @@ router.use((req, res, next) =>
 
 router.get('/', page.dashboard);
 router.get('/peringkat', page.ranking);
+router.post('/peringkat/peserta/:id/komentar', writeLimiter, page.commentCreate);
+router.post('/peringkat/komentar/:id/hapus', writeLimiter, page.commentDelete);
 
 router.get('/ppg', page.ppgIndex);
 router.get('/ppg/baru', page.ppgNew);
@@ -77,5 +81,6 @@ router.post('/ls/:id/hapus', writeLimiter, page.lsDelete);
 router.get('/profil', page.profile);
 router.post('/profil', writeLimiter, page.profileUpdate);
 router.post('/profil/grup', writeLimiter, page.profileGroup);
+router.post('/profil/sandi', authLimiter, page.profilePassword);
 
 module.exports = router;

@@ -3,9 +3,8 @@
   <div class="auth-mark">
     <img src="/static/images/mark.svg" alt="" width="64" height="64" />
   </div>
-  <p class="eyebrow">Leadership Program</p>
-  <h1 class="auth-title">3 Pilar LP</h1>
-  <p class="auth-lead">Pantau PPG, Enrollment, Community Service dan Leadership Study dalam satu tempat.</p>
+  <h1 class="auth-title">3 Pilar LP.</h1>
+  <p class="auth-lead">PPG, Enrollment, Community Service, Leadership Study. Semua progresmu, di satu tempat.</p>
 
   <form method="post" action="/masuk" class="auth-form" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
@@ -14,8 +13,8 @@
       <input type="email" name="email" value="<%= values.email || '' %>" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="nama@email.com" required autofocus <%- formError ? 'aria-invalid="true" aria-describedby="email-error"' : '' %> />
     </label>
     <% if (formError) { %><p class="field-error" id="email-error"><%= formError %></p><% } %>
-    <button type="submit" class="button button-block button-lg">Lanjut <%- include('../partials/icon', { name: 'arrow' }) %></button>
+    <button type="submit" class="button button-block button-lg">Lanjutkan</button>
   </form>
-  <p class="auth-foot muted small">Belum terdaftar? Masukkan email kamu, kami akan menanyakan nama di langkah berikutnya.</p>
+  <p class="auth-foot muted small">Belum punya akun? Masukkan email kamu, lalu buat akun di langkah berikutnya.</p>
 </section>
 <%- include('../partials/footer') %>

@@ -89,6 +89,37 @@
     if (close) dismissToast(close.closest('.toast'));
   });
 
+  /* ------------------------------------------------------------ comment box */
+  function autogrow(area) {
+    area.style.height = 'auto';
+    area.style.height = Math.min(area.scrollHeight + 2, 160) + 'px';
+  }
+  document.addEventListener('input', function (event) {
+    if (event.target.matches('textarea[data-autogrow]')) autogrow(event.target);
+  });
+  // Cmd/Ctrl + Enter sends; plain Enter adds a new line.
+  document.addEventListener('keydown', function (event) {
+    var area = event.target;
+    if (!area.matches || !area.matches('textarea[data-autogrow]')) return;
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && area.value.trim()) {
+      event.preventDefault();
+      area.form.requestSubmit();
+    }
+  });
+
+  /* ------------------------------------------------------------ show / hide password */
+  document.addEventListener('click', function (event) {
+    var toggle = event.target.closest('[data-password-toggle]');
+    if (!toggle) return;
+    var input = document.getElementById(toggle.dataset.passwordToggle);
+    if (!input) return;
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+    toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+    toggle.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+  });
+
   /* ------------------------------------------------------------ confirm dialogs */
   var confirmDialog = $('#confirm-dialog');
   document.addEventListener('submit', function (event) {
@@ -137,7 +168,46 @@
   // Open the participant linked from the summary (#peserta-ID).
   if (location.hash.indexOf('#peserta-') === 0) {
     var target = document.getElementById(location.hash.slice(1));
-    if (target && target.tagName === 'DETAILS') target.open = true;
+    if (target && target.tagName !== 'DETAILS') target = $('details', target);
+    if (target) target.open = true;
+  }
+
+  /* ------------------------------------------------------------ comment chat windows */
+  function openChat(chat) {
+    if (!chat) return;
+    if (typeof chat.showModal === 'function') chat.showModal();
+    else chat.setAttribute('open', '');
+    var scroller = $('[data-chat-scroll]', chat);
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    var area = $('textarea', chat);
+    // Don't pop the keyboard over the conversation on phones.
+    if (area && window.matchMedia('(hover: hover)').matches) area.focus();
+  }
+  function closeChat(chat) {
+    if (typeof chat.close === 'function') chat.close();
+    else chat.removeAttribute('open');
+    if (location.hash.indexOf('#chat-') === 0) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest('[data-chat-open]');
+    if (opener) {
+      openChat(document.getElementById(opener.dataset.chatOpen));
+      return;
+    }
+    var closer = event.target.closest('[data-chat-close]');
+    if (closer) {
+      closeChat(closer.closest('dialog'));
+      return;
+    }
+    if (event.target.matches && event.target.matches('dialog.chat-window')) {
+      closeChat(event.target); // backdrop tap
+    }
+  });
+  // Re-open the conversation after sending or deleting (#chat-ID).
+  if (location.hash.indexOf('#chat-') === 0) {
+    openChat(document.getElementById(location.hash.slice(1)));
   }
 
   /* ------------------------------------------------------------ PPG form */

@@ -15,7 +15,7 @@
     <%- include('status-badge', { status: g.status }) %>
     <div class="report-compare">
       <% pillars.forEach((pl) => { %>
-        <%- include('bar-target', { label: pl.label, value: g.pillars[pl.key], expected: g.expected, tone: pl.tone }) %>
+        <%- include('bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: g.pillars[pl.key], expected: g.expected, tone: pl.tone }) %>
       <% }) %>
     </div>
     <% if (g.expected !== null && g.expected !== undefined) { %>

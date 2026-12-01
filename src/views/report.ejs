@@ -11,7 +11,7 @@
   </div>
   <button type="button" class="button button-ghost no-print" data-print>Cetak / PDF</button>
 </header>
-<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor = rata-rata progres PPG, Enrollment, CS dan LS.</p>
+<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor).</p>
 
 <% if (lps.length > 1) { %>
   <nav class="chips chips-wrap no-print" aria-label="Pilih LP">
@@ -61,7 +61,7 @@
       </div>
       <div class="card report-compare">
         <% pillars.forEach((pl) => { %>
-          <%- include('partials/bar-target', { label: pl.label, value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
+          <%- include('partials/bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
         <% }) %>
       </div>
     </section>

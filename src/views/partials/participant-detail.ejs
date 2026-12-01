@@ -3,7 +3,7 @@
 <div class="report">
   <div class="report-compare">
     <% pillars.forEach((pl) => { %>
-      <%- include('bar-target', { label: pl.label, value: p.breakdown[pl.key], expected: p.expected, tone: pl.tone }) %>
+      <%- include('bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: p.breakdown[pl.key], expected: p.expected, tone: pl.tone }) %>
     <% }) %>
   </div>
 

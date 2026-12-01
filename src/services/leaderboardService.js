@@ -16,12 +16,14 @@ const {
   progressStatus,
 } = require('../utils/progress');
 
+// LS is still tracked and shown, but does not count towards the overall score.
 const PILLARS = Object.freeze([
-  { key: 'ppg', label: 'PPG', tone: 'ppg' },
-  { key: 'enrollment', label: 'Enrollment', tone: 'enroll' },
-  { key: 'cs', label: 'CS', tone: 'cs' },
-  { key: 'ls', label: 'LS', tone: 'ls' },
+  { key: 'ppg', label: 'PPG', tone: 'ppg', inScore: true },
+  { key: 'enrollment', label: 'Enrollment', tone: 'enroll', inScore: true },
+  { key: 'cs', label: 'CS', tone: 'cs', inScore: true },
+  { key: 'ls', label: 'LS', tone: 'ls', inScore: false },
 ]);
+const SCORED_KEYS = PILLARS.filter((p) => p.inScore).map((p) => p.key);
 
 const TYPE_LABELS = { percent: 'Persentase', increase: 'Nilai naik', decrease: 'Nilai turun' };
 
@@ -39,11 +41,12 @@ function groupBy(rows, key = 'user_id') {
 }
 
 /**
- * Overall score = average of the four parts (each 0–100):
+ * Overall score = average of PPG, Enrollment and CS (each 0–100):
  *   PPG        average of active PPGs
  *   Enrollment completed enrollments (fractional) / enroll target
  *   CS         hours / target
- *   LS         (finished books + current book fraction) / target books
+ * LS ((finished books + current book fraction) / target books) is reported
+ * alongside but excluded from the score.
  *
  * Each participant also gets a detailed report: starting point ("sebelumnya"),
  * declaration ("deklarasi"), current state ("sekarang") and progress per item,
@@ -69,7 +72,7 @@ function scoreParticipants(users, data, expectedByLp = new Map()) {
       cs: hoursProgress(csTotal, env.program.csTargetHours),
       ls: lsOverall(userBooks, user.ls_target_books),
     };
-    const score = average(Object.values(breakdown));
+    const score = average(SCORED_KEYS.map((key) => breakdown[key]));
     const expected = expectedByLp.get(user.lp_id) ?? null;
     const enrollmentItems = userEnrollments.map((e) => ({
       title: e.title,

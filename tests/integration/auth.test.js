@@ -1,59 +1,149 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { agent, db, groupByName, resetDatabase, tokenFrom } from '../setup/testHelpers.mjs';
+import {
+  TEST_PASSWORD,
+  agent,
+  db,
+  groupByName,
+  post,
+  resetDatabase,
+  signIn,
+  tokenFrom,
+} from '../setup/testHelpers.mjs';
 
-describe('email-only sign in', () => {
+async function startWithEmail(client, email) {
+  const csrf = await tokenFrom(client, '/masuk');
+  return client.post('/masuk').type('form').send({ _csrf: csrf, email });
+}
+
+async function submitPassword(client, body) {
+  const csrf = await tokenFrom(client, '/masuk/sandi');
+  return client
+    .post('/masuk/sandi')
+    .type('form')
+    .send({ _csrf: csrf, ...body });
+}
+
+describe('sign in with email + password', () => {
   beforeEach(resetDatabase);
 
-  it('asks new participants for a name, then signs them in', async () => {
+  it('asks new participants for a name, group and password, then signs them in', async () => {
     const client = agent();
-    const csrf = await tokenFrom(client, '/masuk');
-    const step1 = await client
-      .post('/masuk')
-      .type('form')
-      .send({ _csrf: csrf, email: '  Baru@Example.com ' });
+    const step1 = await startWithEmail(client, '  Baru@Example.com ');
     expect(step1.headers.location).toBe('/masuk/nama');
 
     const namePage = await client.get('/masuk/nama');
     expect(namePage.text).toContain('baru@example.com');
-
     expect(namePage.text).toContain('Amore Armor');
+    expect(namePage.text).toContain('name="password"');
 
-    const csrf2 = await tokenFrom(client, '/masuk/nama');
-    const missing = await client
+    const csrf = await tokenFrom(client, '/masuk/nama');
+    const garuda = await groupByName('Garuda');
+    const base = { _csrf: csrf, name: 'Budi Santoso', lp_id: garuda.lp_id, sg_id: garuda.id };
+
+    const noGroup = await client
       .post('/masuk/nama')
       .type('form')
-      .send({ _csrf: csrf2, name: 'Budi Santoso' });
-    expect(missing.status).toBe(422);
-    expect(missing.text).toContain('Pilih LP');
+      .send({ _csrf: csrf, name: 'Budi Santoso' });
+    expect(noGroup.status).toBe(422);
+    expect(noGroup.text).toContain('Pilih LP');
 
-    const garuda = await groupByName('Garuda');
+    const short = await client
+      .post('/masuk/nama')
+      .type('form')
+      .send({ ...base, password: 'pendek', password_confirm: 'pendek' });
+    expect(short.status).toBe(422);
+    expect(short.text).toContain('minimal 8');
+    expect(short.text).not.toContain('pendek"');
+
+    const mismatch = await client
+      .post('/masuk/nama')
+      .type('form')
+      .send({ ...base, password: TEST_PASSWORD, password_confirm: 'lain-lagi-123' });
+    expect(mismatch.status).toBe(422);
+    expect(mismatch.text).toContain('tidak sama');
+
     const step2 = await client
       .post('/masuk/nama')
       .type('form')
-      .send({ _csrf: csrf2, name: 'Budi Santoso', lp_id: garuda.lp_id, sg_id: garuda.id });
+      .send({ ...base, password: TEST_PASSWORD, password_confirm: TEST_PASSWORD });
     expect(step2.headers.location).toBe('/mulai');
     expect((await client.get('/')).headers.location).toBe('/mulai');
+
+    const [row] = await db.execute('SELECT password_hash FROM users WHERE email = ?', [
+      'baru@example.com',
+    ]);
+    expect(row.password_hash).toMatch(/^scrypt\$/);
+    expect(row.password_hash).not.toContain(TEST_PASSWORD);
   });
 
-  it('signs existing participants straight in and shows their data', async () => {
-    const first = agent();
-    let csrf = await tokenFrom(first, '/masuk');
-    await first.post('/masuk').type('form').send({ _csrf: csrf, email: 'ada@example.com' });
-    csrf = await tokenFrom(first, '/masuk/nama');
-    const wolf = await groupByName('Wolf');
-    await first
-      .post('/masuk/nama')
-      .type('form')
-      .send({ _csrf: csrf, name: 'Ada Lovelace', lp_id: wolf.lp_id, sg_id: wolf.id });
+  it('requires the right password for existing participants', async () => {
+    await signIn(agent(), 'ada@example.com', 'Ada Lovelace', 'Wolf');
 
-    const second = agent();
-    csrf = await tokenFrom(second, '/masuk');
-    const response = await second
-      .post('/masuk')
-      .type('form')
-      .send({ _csrf: csrf, email: 'ADA@example.com' });
-    expect(response.headers.location).toBe('/');
-    expect((await second.get('/mulai')).text).toContain('PPG 1');
+    const client = agent();
+    const step1 = await startWithEmail(client, 'ADA@example.com');
+    expect(step1.headers.location).toBe('/masuk/sandi');
+    expect((await client.get('/masuk/sandi')).text).toContain('Halo lagi, Ada');
+
+    const wrong = await submitPassword(client, { password: 'salah-sekali' });
+    expect(wrong.status).toBe(422);
+    expect(wrong.text).toContain('Password salah');
+    expect((await client.get('/')).headers.location).toBe('/masuk');
+
+    const right = await submitPassword(client, { password: TEST_PASSWORD });
+    expect(right.headers.location).toBe('/');
+    expect((await client.get('/')).status).toBe(200);
+  });
+
+  it('lets participants from before passwords create one, then requires it', async () => {
+    const wolf = await groupByName('Wolf');
+    await db.execute(
+      "INSERT INTO users (email, name, lp_id, sg_id, onboarded_at) VALUES ('lama@example.com', 'Peserta Lama', ?, ?, NOW())",
+      [wolf.lp_id, wolf.id],
+    );
+    const client = agent();
+    await startWithEmail(client, 'lama@example.com');
+    expect((await client.get('/masuk/sandi')).text).toContain('Buat password');
+
+    const mismatch = await submitPassword(client, {
+      password: TEST_PASSWORD,
+      password_confirm: 'beda-sendiri-1',
+    });
+    expect(mismatch.status).toBe(422);
+
+    const created = await submitPassword(client, {
+      password: TEST_PASSWORD,
+      password_confirm: TEST_PASSWORD,
+    });
+    expect(created.headers.location).toBe('/');
+
+    const other = agent();
+    await startWithEmail(other, 'lama@example.com');
+    expect((await submitPassword(other, { password: 'tebak-tebakan-1' })).status).toBe(422);
+  });
+
+  it('changes the password from the profile page', async () => {
+    const client = agent();
+    await signIn(client);
+    const wrong = await post(client, '/profil/sandi', {
+      current_password: 'bukan-ini-123',
+      password: 'baru-sekali-123',
+      password_confirm: 'baru-sekali-123',
+    });
+    expect(wrong.headers.location).toBe('/profil');
+    expect((await client.get('/profil')).text).toContain('Password lama salah');
+
+    await post(client, '/profil/sandi', {
+      current_password: TEST_PASSWORD,
+      password: 'baru-sekali-123',
+      password_confirm: 'baru-sekali-123',
+    });
+
+    const other = agent();
+    await startWithEmail(other, 'peserta@example.com');
+    expect((await submitPassword(other, { password: TEST_PASSWORD })).status).toBe(422);
+    expect((await submitPassword(other, { password: 'baru-sekali-123' })).headers.location).toBe(
+      '/',
+    );
   });
 
   it('forces existing participants without LP/SG to choose one', async () => {
@@ -61,12 +151,12 @@ describe('email-only sign in', () => {
       "INSERT INTO users (email, name, onboarded_at) VALUES ('lama@example.com', 'Peserta Lama', NOW())",
     );
     const client = agent();
-    let csrf = await tokenFrom(client, '/masuk');
-    await client.post('/masuk').type('form').send({ _csrf: csrf, email: 'lama@example.com' });
+    await startWithEmail(client, 'lama@example.com');
+    await submitPassword(client, { password: TEST_PASSWORD, password_confirm: TEST_PASSWORD });
     expect((await client.get('/')).headers.location).toBe('/lengkapi');
     expect((await client.get('/ppg')).headers.location).toBe('/lengkapi');
 
-    csrf = await tokenFrom(client, '/lengkapi');
+    const csrf = await tokenFrom(client, '/lengkapi');
     const wolf = await groupByName('Wolf');
     const garuda = await groupByName('Garuda');
     // SG must belong to the chosen LP.
@@ -84,10 +174,16 @@ describe('email-only sign in', () => {
     expect(home.text).toContain('SG Garuda');
   });
 
-  it('rejects invalid emails', async () => {
+  it('signs out cleanly when the account was deleted', async () => {
     const client = agent();
-    const csrf = await tokenFrom(client, '/masuk');
-    const response = await client.post('/masuk').type('form').send({ _csrf: csrf, email: 'nope' });
+    await signIn(client, 'hilang@example.com', 'Akan Hilang');
+    await db.execute("DELETE FROM users WHERE email = 'hilang@example.com'");
+    expect((await client.get('/')).headers.location).toBe('/masuk');
+    expect((await client.get('/masuk')).status).toBe(200);
+  });
+
+  it('rejects invalid emails', async () => {
+    const response = await startWithEmail(agent(), 'nope');
     expect(response.status).toBe(422);
     expect(response.text).toContain('email yang valid');
   });
@@ -97,8 +193,8 @@ describe('email-only sign in', () => {
     expect(response.status).toBe(403);
   });
 
-  it('does not show the name step without an email', async () => {
-    const response = await agent().get('/masuk/nama');
-    expect(response.headers.location).toBe('/masuk');
+  it('does not show the name or password step without an email', async () => {
+    expect((await agent().get('/masuk/nama')).headers.location).toBe('/masuk');
+    expect((await agent().get('/masuk/sandi')).headers.location).toBe('/masuk');
   });
 });

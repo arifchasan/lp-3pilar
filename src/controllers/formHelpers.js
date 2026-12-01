@@ -8,6 +8,13 @@ const { safeRedirect } = require('../utils/url');
  * a flash message and a redirect back, so pages never dead-end.
  * The handler returns `{ message, redirect }` on success.
  */
+/** Form values kept for re-display, minus the CSRF token and any password. */
+function withoutSecrets(body) {
+  return Object.fromEntries(
+    Object.entries(body).filter(([key]) => key !== '_csrf' && !key.includes('password')),
+  );
+}
+
 function formAction(handler, fallback = '/') {
   return async function formHandler(req, res, next) {
     const back = safeRedirect(req.body?._back) || fallback;
@@ -19,7 +26,7 @@ function formAction(handler, fallback = '/') {
     } catch (error) {
       if (error instanceof ApiError && error.status < 500 && error.status !== 404) {
         req.setFlash('danger', error.message);
-        req.session.formValues = req.body ? { ...req.body, _csrf: undefined } : null;
+        req.session.formValues = req.body ? withoutSecrets(req.body) : null;
         res.redirect(back);
         return;
       }

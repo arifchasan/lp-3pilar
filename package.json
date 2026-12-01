@@ -24,6 +24,7 @@
     "db:backup": "bash scripts/backup.sh",
     "db:restore": "bash scripts/restore.sh",
     "lp": "node scripts/lp.js",
+    "user": "node scripts/user.js",
     "dev:cert": "bash scripts/dev-cert.sh"
   },
   "dependencies": {

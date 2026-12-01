@@ -3,7 +3,7 @@
 <header class="page-head">
   <p class="eyebrow">LP <%= currentUser.lpCode %> · SG <%= currentUser.sgName %></p>
   <h1>Peringkat &amp; Laporan</h1>
-  <p class="muted">Skor = rata-rata progres PPG, Enrollment, CS dan LS<% if (s.lp && s.lp.expected !== null) { %>, dibandingkan dengan yang seharusnya sudah dicapai hari ini<% } %>.</p>
+  <p class="muted">Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor)<% if (s.lp && s.lp.expected !== null) { %>, dibandingkan dengan yang seharusnya sudah dicapai hari ini<% } %>.</p>
 </header>
 
 <section class="card standing">
@@ -55,7 +55,7 @@
     </div>
     <div class="card report-compare">
       <% pillars.forEach((pl) => { %>
-        <%- include('partials/bar-target', { label: pl.label, value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
+        <%- include('partials/bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
       <% }) %>
     </div>
   </section>
@@ -106,21 +106,30 @@
   <% if (individuals.length === 0) { %>
     <p class="empty">Belum ada peserta di sini.</p>
   <% } else { %>
-    <p class="muted small">Ketuk nama untuk melihat detail: sebelumnya, deklarasi, sekarang dan persentase.</p>
+    <p class="muted small">Ketuk nama untuk detail (sebelumnya, deklarasi, sekarang, persentase). Ketuk Komentar untuk mengobrol.</p>
     <div class="stack ranking-list">
       <% individuals.forEach((p) => { %>
-        <details class="card person <%= p.isMe ? 'is-me' : '' %>" id="peserta-<%= p.id %>" <%= openId === p.id ? 'open' : '' %>>
-          <summary>
-            <%- include('partials/rank-badge', { rank: p.rank }) %>
-            <span class="list-main">
-              <%= p.name %><%= p.isMe ? ' (kamu)' : '' %>
-              <small class="muted">SG <%= p.sgName %> · PPG <%= Math.round(p.breakdown.ppg) %> · Enr <%= Math.round(p.breakdown.enrollment) %> · CS <%= Math.round(p.breakdown.cs) %> · LS <%= Math.round(p.breakdown.ls) %></small>
-              <%- include('partials/status-badge', { status: p.status }) %>
-            </span>
-            <strong class="rank-score"><%= Math.round(p.score) %>%</strong>
-          </summary>
-          <%- include('partials/participant-detail', { p, pillars }) %>
-        </details>
+        <% const comments = threads.get(p.id) || []; %>
+        <article class="card person-card <%= p.isMe ? 'is-me' : '' %>" id="peserta-<%= p.id %>">
+          <details class="person" <%= openId === p.id ? 'open' : '' %>>
+            <summary>
+              <%- include('partials/rank-badge', { rank: p.rank }) %>
+              <span class="list-main">
+                <%= p.name %><%= p.isMe ? ' (kamu)' : '' %>
+                <small class="muted">SG <%= p.sgName %> · PPG <%= Math.round(p.breakdown.ppg) %> · Enr <%= Math.round(p.breakdown.enrollment) %> · CS <%= Math.round(p.breakdown.cs) %> · LS <%= Math.round(p.breakdown.ls) %></small>
+                <%- include('partials/status-badge', { status: p.status }) %>
+              </span>
+              <strong class="rank-score"><%= Math.round(p.score) %>%</strong>
+            </summary>
+            <%- include('partials/participant-detail', { p, pillars }) %>
+          </details>
+          <button type="button" class="chat-button" data-chat-open="chat-<%= p.id %>" aria-haspopup="dialog">
+            <%- include('partials/icon', { name: 'chat' }) %>
+            <span><%= comments.length ? 'Lihat komentar' : 'Beri komentar' %></span>
+            <% if (comments.length) { %><span class="chat-count" aria-label="<%= comments.length %> komentar"><%= comments.length %></span><% } %>
+          </button>
+          <%- include('partials/comment-thread', { p, comments, sgFilter, commentMax }) %>
+        </article>
       <% }) %>
     </div>
   <% } %>

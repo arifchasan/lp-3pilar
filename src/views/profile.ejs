@@ -21,6 +21,17 @@
   <%- include('partials/group-fields', { lps, selectedLp: currentUser.lpId, selectedSg: currentUser.sgId }) %>
   <button class="button button-ghost button-block" type="submit">Simpan LP &amp; SG</button>
 </form>
+<form method="post" action="/profil/sandi" class="card form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <h2 class="card-title"><%= hasPassword ? 'Ganti password' : 'Buat password' %></h2>
+  <input type="email" name="username" value="<%= currentUser.email %>" autocomplete="username" hidden />
+  <% if (hasPassword) { %>
+    <%- include('partials/password-field', { label: 'Password lama', fieldName: 'current_password', autocomplete: 'current-password' }) %>
+  <% } %>
+  <%- include('partials/password-field', { label: 'Password baru', autocomplete: 'new-password', minlength: 8 }) %>
+  <%- include('partials/password-field', { label: 'Ulangi password baru', fieldName: 'password_confirm', autocomplete: 'new-password', minlength: 8 }) %>
+  <button class="button button-ghost button-block" type="submit">Simpan password</button>
+</form>
 <form method="post" action="/keluar">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
   <button class="button button-block button-text-danger" type="submit">Keluar</button>

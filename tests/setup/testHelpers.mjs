@@ -9,6 +9,7 @@ export const app = createApp().app;
 export const db = database;
 
 const TABLES = [
+  'participant_comments',
   'assistant_logs',
   'ls_reading_logs',
   'ls_books',
@@ -44,6 +45,8 @@ export async function tokenFrom(client, path) {
   return extractCsrf(response.text);
 }
 
+export const TEST_PASSWORD = 'rahasia-uji-123';
+
 /** Signs in (registering with `name` when the email is new). Returns the CSRF token. */
 export async function signIn(
   client,
@@ -57,10 +60,20 @@ export async function signIn(
   if (first.headers.location === '/masuk/nama') {
     const csrf2 = await tokenFrom(client, '/masuk/nama');
     const group = await groupByName(sgName);
+    await client.post('/masuk/nama').type('form').send({
+      _csrf: csrf2,
+      name,
+      lp_id: group.lp_id,
+      sg_id: group.id,
+      password: TEST_PASSWORD,
+      password_confirm: TEST_PASSWORD,
+    });
+  } else if (first.headers.location === '/masuk/sandi') {
+    const csrf2 = await tokenFrom(client, '/masuk/sandi');
     await client
-      .post('/masuk/nama')
+      .post('/masuk/sandi')
       .type('form')
-      .send({ _csrf: csrf2, name, lp_id: group.lp_id, sg_id: group.id });
+      .send({ _csrf: csrf2, password: TEST_PASSWORD, password_confirm: TEST_PASSWORD });
   }
   // Most tests skip the first-time wizard; wizard.test.js covers it.
   if (onboard) {

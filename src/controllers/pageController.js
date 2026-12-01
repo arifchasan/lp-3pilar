@@ -9,10 +9,13 @@ const lsService = require('../services/lsService');
 const userRepository = require('../repositories/userRepository');
 const leaderboardService = require('../services/leaderboardService');
 const groupService = require('../services/groupService');
+const commentService = require('../services/commentService');
 const { formAction, takeFormValues } = require('./formHelpers');
 const { parseId, requireText } = require('../utils/input');
 const { weekStart, enrollmentOverall, lsOverall } = require('../utils/progress');
 const { requireNumber } = require('../utils/input');
+const ApiError = require('../utils/apiError');
+const { hashPassword, verifyPassword, requireNewPassword } = require('../utils/password');
 
 // ----------------------------------------------------------------- dashboard
 const dashboard = asyncHandler(async (req, res) => {
@@ -33,6 +36,13 @@ const ranking = asyncHandler(async (req, res) => {
   const individuals = Number.isInteger(sgFilter)
     ? board.individuals.filter((p) => p.sgId === sgFilter)
     : board.individuals;
+  const threads =
+    tab === 'individu'
+      ? await commentService.threadsFor(
+          individuals.map((p) => p.id),
+          req.user.id,
+        )
+      : new Map();
   res.render('ranking', {
     pageTitle: 'Peringkat',
     board,
@@ -40,8 +50,27 @@ const ranking = asyncHandler(async (req, res) => {
     sgFilter: Number.isInteger(sgFilter) ? sgFilter : null,
     openId: Number.parseInt(String(req.query.buka || ''), 10) || null,
     individuals,
+    threads,
+    commentMax: commentService.MAX_LENGTH,
   });
 });
+
+/** Back to the Individu tab with the participant's chat window open. */
+function threadUrl(req, subjectId) {
+  const sg = Number.parseInt(String(req.body.sg || ''), 10);
+  const query = `tab=individu${Number.isInteger(sg) ? `&sg=${sg}` : ''}`;
+  return `/peringkat?${query}#chat-${subjectId}`;
+}
+
+const commentCreate = formAction(async (req) => {
+  const subject = await commentService.add(req.user, parseId(req.params.id), req.body.body);
+  return { redirect: threadUrl(req, subject.id) };
+}, '/peringkat?tab=individu');
+
+const commentDelete = formAction(async (req) => {
+  const comment = await commentService.remove(req.user, parseId(req.params.id));
+  return { message: 'Komentar dihapus.', redirect: threadUrl(req, comment.subject_user_id) };
+}, '/peringkat?tab=individu');
 
 // ----------------------------------------------------------------------- PPG
 const ppgIndex = asyncHandler(async (req, res) => {
@@ -264,7 +293,11 @@ const lsDelete = formAction(async (req) => {
 
 // ------------------------------------------------------------------- Profile
 const profile = asyncHandler(async (req, res) => {
-  res.render('profile', { pageTitle: 'Profil', lps: await groupService.listLpsWithGroups() });
+  res.render('profile', {
+    pageTitle: 'Profil',
+    lps: await groupService.listLpsWithGroups(),
+    hasPassword: Boolean(await userRepository.findPasswordHash(req.user.id)),
+  });
 });
 
 const profileGroup = formAction(async (req) => {
@@ -279,7 +312,20 @@ const profileUpdate = formAction(async (req) => {
   return { message: 'Nama diperbarui.' };
 }, '/profil');
 
+const profilePassword = formAction(async (req) => {
+  const stored = await userRepository.findPasswordHash(req.user.id);
+  if (stored && !(await verifyPassword(req.body.current_password, stored))) {
+    throw ApiError.badRequest('Password lama salah');
+  }
+  const password = requireNewPassword(req.body.password, req.body.password_confirm);
+  await userRepository.setPasswordHash(req.user.id, await hashPassword(password));
+  return { message: 'Password diperbarui.' };
+}, '/profil');
+
 module.exports = {
+  commentCreate,
+  commentDelete,
+  profilePassword,
   dashboard,
   ranking,
   ppgIndex,
