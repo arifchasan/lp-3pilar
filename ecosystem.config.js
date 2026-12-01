@@ -27,13 +27,18 @@ module.exports = {
       wait_ready: true,
       listen_timeout: 15000,
       kill_timeout: 12000,
+      // Listens on 127.0.0.1:3005 only; Nginx is the public entry point
+      // (deployment/nginx/3pilar.conf proxies to this port).
       env: {
         NODE_ENV: 'development',
-        APP_PORT: 3000,
+        APP_HOST: '127.0.0.1',
+        APP_PORT: 3005,
       },
       env_production: {
         NODE_ENV: 'production',
-        APP_PORT: 3000,
+        APP_HOST: '127.0.0.1',
+        APP_PORT: 3005,
+        TRUST_PROXY: 1,
       },
       error_file: './logs/pm2-error.log',
       out_file: './logs/pm2-out.log',

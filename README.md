@@ -43,6 +43,24 @@ Isi `HTTPS_PORT`, `HTTPS_KEY_FILE`, `HTTPS_CERT_FILE` di `.env` (lihat `.env.exa
 `https://<IP-laptop>:3443` di HP. Akses `http://<IP>:3000` otomatis dialihkan ke HTTPS. Peringatan
 sertifikat muncul sekali karena self-signed; untuk produksi pakai sertifikat asli (Nginx + Let's Encrypt).
 
+## Deploy di server (PM2 + Nginx, port 3005)
+
+Aplikasi berjalan di `127.0.0.1:3005` lewat PM2; Nginx menjadi pintu masuk HTTPS.
+
+```bash
+git clone git@github.com:arifchasan/lp-3pilar.git && cd lp-3pilar
+npm ci --omit=dev
+cp .env.example .env    # NODE_ENV=production, APP_URL=https://domain-kamu, DB_*, SESSION_SECRET, OPENAI_API_KEY
+                        # jangan isi HTTPS_* di server (HTTPS ditangani Nginx)
+npm run migrate -- --create-database
+pm2 start ecosystem.config.js --env production
+pm2 save && pm2 startup
+```
+
+Nginx: salin `deployment/nginx/3pilar.conf`, ganti `3pilar.example.com` dengan domain, ambil sertifikat
+Let's Encrypt (perintah ada di kepala file), lalu `sudo nginx -t && sudo systemctl reload nginx`.
+Update berikutnya: `git pull && npm ci --omit=dev && npm run migrate && pm2 reload ecosystem.config.js --env production`.
+
 ## LP & Small Group
 
 LP 201 dengan SG Avengers, Amore Armor, Garuda dan Wolf dibuat oleh migrasi `008`. Menambah LP/SG baru:

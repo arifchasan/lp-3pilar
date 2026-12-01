@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ./scripts/restore.sh backups/bnimonitoring_20260101T000000Z.sql.gz [--yes]
+# Usage: ./scripts/restore.sh backups/tigapilar_20260101T000000Z.sql.gz [--yes]
 # Restores a gzip-compressed dump into the database configured in .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
