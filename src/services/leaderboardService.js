@@ -176,7 +176,11 @@ function daysBetween(from, to) {
   return Math.ceil((new Date(`${to}T23:59:59`) - from) / (24 * 60 * 60 * 1000));
 }
 
-async function forUser(user, today = new Date()) {
+/**
+ * Builds the full board for one LP. `viewer` is the signed-in participant
+ * ({ id, lpId, sgId }) or, for the coordinator report, just `{ lpId }`.
+ */
+async function buildBoard(user, today = new Date()) {
   const [users, data, lps] = await Promise.all([
     userRepository.listWithGroups(),
     leaderboardRepository.loadPillarData(),
@@ -259,4 +263,17 @@ async function forUser(user, today = new Date()) {
   };
 }
 
-module.exports = { forUser, scoreParticipants, rank, PILLARS };
+async function forUser(user, today = new Date()) {
+  return buildBoard({ id: user.id, lpId: user.lpId, sgId: user.sgId }, today);
+}
+
+/** Coordinator view of an LP: nobody is "me". */
+async function forLp(lpId, today = new Date()) {
+  return buildBoard({ id: null, lpId, sgId: null }, today);
+}
+
+async function listLps() {
+  return leaderboardRepository.listLps();
+}
+
+module.exports = { forUser, forLp, listLps, scoreParticipants, rank, PILLARS };

@@ -1,6 +1,6 @@
     </main>
 
-    <% if (currentUser && !['is-auth', 'is-wizard'].includes(bodyClass)) { %>
+    <% if (currentUser && !['is-auth', 'is-wizard', 'is-report'].includes(bodyClass)) { %>
       <% const tabs = [
         { href: '/', label: 'Beranda', icon: 'home', match: (p) => p === '/' },
         { href: '/ppg', label: 'PPG', icon: 'target', match: (p) => p.startsWith('/ppg') },

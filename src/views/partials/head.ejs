@@ -9,13 +9,14 @@
     <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12141a" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <% if (bodyClass === 'is-report') { %><meta name="robots" content="noindex, nofollow" /><% } %>
     <meta name="csrf-token" content="<%= csrfToken %>" />
     <link rel="icon" href="/static/images/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/css/styles.css?v=<%= app.version %>" />
     <script src="/static/js/app.js?v=<%= app.version %>" defer></script>
   </head>
   <body class="<%= bodyClass %>">
-    <% if (currentUser && !['is-auth', 'is-wizard'].includes(bodyClass)) { %>
+    <% if (currentUser && !['is-auth', 'is-wizard', 'is-report'].includes(bodyClass)) { %>
       <header class="topbar">
         <a class="brand" href="/">
           <img src="/static/images/mark.svg" alt="" width="28" height="28" />

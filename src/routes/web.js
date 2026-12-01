@@ -4,6 +4,7 @@ const express = require('express');
 const authController = require('../controllers/authController');
 const page = require('../controllers/pageController');
 const onboarding = require('../controllers/onboardingController');
+const report = require('../controllers/reportController');
 const {
   requireAuth,
   requireGuest,
@@ -13,6 +14,9 @@ const {
 const { authLimiter, writeLimiter } = require('../middlewares/rateLimiters');
 
 const router = express.Router();
+
+// Laporan senior & koordinator: terbuka, tanpa login.
+router.get('/laporan', report.reportHeaders, report.show);
 
 // Masuk cukup dengan email; peserta baru mengisi nama di langkah kedua.
 router.get('/masuk', requireGuest, authController.showEmail);

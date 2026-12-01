@@ -125,6 +125,21 @@
     }, 0);
   });
 
+  /* ------------------------------------------------------------ report print */
+  document.querySelectorAll('[data-print]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      document.querySelectorAll('details').forEach(function (d) {
+        d.open = true;
+      });
+      window.print();
+    });
+  });
+  // Open the participant linked from the summary (#peserta-ID).
+  if (location.hash.indexOf('#peserta-') === 0) {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.tagName === 'DETAILS') target.open = true;
+  }
+
   /* ------------------------------------------------------------ PPG form */
   var ppgForm = $('[data-ppg-form]');
   if (ppgForm) {

@@ -2235,6 +2235,108 @@ a.chip {
   gap: 6px;
 }
 
+/* ---------------------------------------------------------------- coordinator report */
+body.is-report .shell {
+  max-width: 1080px;
+  padding-bottom: 48px;
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-brand img {
+  border-radius: 10px;
+}
+
+.report-brand h1 {
+  font-size: 1.5rem;
+}
+
+.report-grid,
+.person-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.report-table th,
+.report-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.report-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.report-table a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (min-width: 860px) {
+  .report-grid,
+  .person-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  body.is-report .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print,
+  .toast-region {
+    display: none !important;
+  }
+  body.is-report .shell {
+    max-width: none;
+    padding: 0;
+  }
+  .card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+    break-inside: avoid;
+  }
+}
+
 /* ---------------------------------------------------------------- confirm + error */
 .confirm {
   border: 0;
