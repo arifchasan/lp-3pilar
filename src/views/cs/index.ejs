@@ -16,15 +16,15 @@
 
 <form method="post" action="/cs" class="card form">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-  <h2 class="card-title">Catat jam minggu ini</h2>
+  <h2 class="card-title">Catat jam pelayanan</h2>
   <div class="field-row">
     <label class="field">
       <span class="field-label">Jam</span>
       <div class="input-unit"><input type="text" inputmode="decimal" name="hours" placeholder="2" required /><span>jam</span></div>
     </label>
     <label class="field">
-      <span class="field-label">Minggu</span>
-      <input type="date" name="week_start" value="<%= thisWeek %>" />
+      <span class="field-label">Tanggal</span>
+      <input type="date" name="date" value="<%= today %>" max="<%= today %>" required />
     </label>
   </div>
   <label class="field">
@@ -42,7 +42,7 @@
     <ul class="list">
       <% weekly.forEach((w) => { %>
         <li class="list-item">
-          <span class="list-main">Minggu <%= format.date(w.week_start + 'T00:00:00+07:00') %></span>
+          <span class="list-main">Minggu <%= format.weekRange(w.week_start) %></span>
           <strong class="tone-text-cs"><%= format.number(w.hours) %> jam</strong>
         </li>
       <% }) %>
@@ -56,7 +56,7 @@
     <ul class="list">
       <% logs.forEach((log) => { %>
         <li class="list-item">
-          <span class="list-main"><%= format.number(log.hours) %> jam<small class="muted"><%= log.note || 'Tanpa catatan' %> · <%= format.dateTime(log.created_at) %><%= log.source === 'ai' ? ' · via asisten' : '' %></small></span>
+          <span class="list-main"><%= format.number(log.hours) %> jam<small class="muted"><%= format.date(log.activity_date + 'T00:00:00+07:00') %> · <%= log.note || 'Tanpa catatan' %><%= log.source === 'ai' ? ' · via asisten' : '' %></small></span>
           <form method="post" action="/cs/<%= log.id %>/hapus" data-confirm="Hapus catatan <%= format.number(log.hours) %> jam?">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
             <button class="icon-button" type="submit" aria-label="Hapus catatan"><%- include('../partials/icon', { name: 'trash' }) %></button>

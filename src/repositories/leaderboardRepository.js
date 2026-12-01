@@ -16,7 +16,7 @@ async function loadPillarData() {
     ),
     database.execute(
       `SELECT user_id, SUM(hours) AS total,
-         SUM(CASE WHEN week_start >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN hours ELSE 0 END) AS recent
+         SUM(CASE WHEN activity_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN hours ELSE 0 END) AS recent
        FROM cs_logs GROUP BY user_id`,
     ),
     database.execute(

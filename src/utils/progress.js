@@ -122,7 +122,20 @@ function weekStart(date = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
+const jakartaDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Today's date in Jakarta as YYYY-MM-DD (the server may run in UTC). */
+function todayIso(now = new Date()) {
+  return jakartaDay.format(now);
+}
+
 module.exports = {
+  todayIso,
   programWeek,
   clampPercent,
   round1,

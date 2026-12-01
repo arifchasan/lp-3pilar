@@ -12,7 +12,7 @@ const groupService = require('../services/groupService');
 const commentService = require('../services/commentService');
 const { formAction, takeFormValues } = require('./formHelpers');
 const { parseId, requireText } = require('../utils/input');
-const { weekStart, enrollmentOverall, lsOverall } = require('../utils/progress');
+const { todayIso, enrollmentOverall, lsOverall } = require('../utils/progress');
 const { requireNumber } = require('../utils/input');
 const ApiError = require('../utils/apiError');
 const { hashPassword, verifyPassword, requireNewPassword } = require('../utils/password');
@@ -213,7 +213,7 @@ const csIndex = asyncHandler(async (req, res) => {
     summary,
     logs,
     weekly,
-    thisWeek: weekStart(),
+    today: todayIso(),
   });
 });
 

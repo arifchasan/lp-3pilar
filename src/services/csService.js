@@ -3,7 +3,7 @@
 const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const csRepository = require('../repositories/csRepository');
-const { hoursProgress, weekStart } = require('../utils/progress');
+const { hoursProgress, weekStart, todayIso } = require('../utils/progress');
 const { requireNumber, optionalText } = require('../utils/input');
 
 async function summary(userId) {
@@ -17,13 +17,19 @@ async function summary(userId) {
   };
 }
 
-function parseWeek(value) {
-  if (!value) return weekStart();
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
-  if (!match) throw ApiError.badRequest('Format minggu tidak valid');
+/**
+ * The day the service happened (YYYY-MM-DD, today in Jakarta by default) and
+ * the Monday of its week, which the weekly list groups by.
+ */
+function parseDate(value) {
+  const iso = value ? String(value).trim() : todayIso();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) throw ApiError.badRequest('Format tanggal tidak valid');
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (Number.isNaN(date.getTime())) throw ApiError.badRequest('Tanggal tidak valid');
-  return weekStart(date);
+  if (Number.isNaN(date.getTime()) || date.getDate() !== Number(match[3])) {
+    throw ApiError.badRequest('Tanggal tidak valid');
+  }
+  return { activityDate: iso, weekStart: weekStart(date) };
 }
 
 async function addHours(userId, input, source = 'manual') {
@@ -32,7 +38,7 @@ async function addHours(userId, input, source = 'manual') {
   await csRepository.add({
     userId,
     hours,
-    weekStart: parseWeek(input.week_start),
+    ...parseDate(input.date || input.week_start),
     note: optionalText(input.note),
     source,
   });
@@ -52,4 +58,4 @@ async function weekly(userId) {
   return csRepository.weeklyTotals(userId);
 }
 
-module.exports = { summary, addHours, removeLog, logs, weekly, parseWeek };
+module.exports = { summary, addHours, removeLog, logs, weekly, parseDate };

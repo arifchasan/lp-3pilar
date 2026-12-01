@@ -12,8 +12,10 @@ async function totalHours(userId) {
 
 async function listLogs(userId, limit = 100) {
   return database.query(
-    `SELECT id, hours, week_start, note, source, created_at FROM cs_logs WHERE user_id = ?
-     ORDER BY week_start DESC, created_at DESC, id DESC LIMIT ?`,
+    `SELECT id, hours, DATE_FORMAT(activity_date, '%Y-%m-%d') AS activity_date, note, source,
+       created_at
+     FROM cs_logs WHERE user_id = ?
+     ORDER BY activity_date DESC, created_at DESC, id DESC LIMIT ?`,
     [userId, Number(limit)],
   );
 }
@@ -26,10 +28,11 @@ async function weeklyTotals(userId) {
   );
 }
 
-async function add({ userId, hours, weekStart, note, source }) {
+async function add({ userId, hours, activityDate, weekStart, note, source }) {
   const result = await database.execute(
-    'INSERT INTO cs_logs (user_id, hours, week_start, note, source) VALUES (?, ?, ?, ?, ?)',
-    [userId, hours, weekStart, note, source],
+    `INSERT INTO cs_logs (user_id, hours, activity_date, week_start, note, source)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [userId, hours, activityDate, weekStart, note, source],
   );
   return result.insertId;
 }

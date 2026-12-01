@@ -58,4 +58,18 @@ function safeJson(value) {
     .replace(/&/g, '\\u0026');
 }
 
-module.exports = { number, percent, date, dateTime, initials, firstName, safeJson };
+const dayMonthFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** "26 Okt – 1 Nov 2026" for the Monday–Sunday week starting at `mondayIso`. */
+function weekRange(mondayIso) {
+  const start = new Date(`${mondayIso}T00:00:00Z`);
+  if (Number.isNaN(start.getTime())) return '–';
+  const end = new Date(start.getTime() + 6 * 86400000);
+  return `${dayMonthFormatter.format(start)} – ${dayMonthFormatter.format(end)} ${end.getUTCFullYear()}`;
+}
+
+module.exports = { number, percent, date, dateTime, weekRange, initials, firstName, safeJson };

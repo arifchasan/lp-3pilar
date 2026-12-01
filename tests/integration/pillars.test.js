@@ -99,14 +99,19 @@ describe('Enrollment, CS and LS', () => {
   it('community service sums weekly hours toward 13', async () => {
     const client = agent();
     await signIn(client);
-    await post(client, '/cs', { hours: '5', week_start: '2026-11-18' });
+    await post(client, '/cs', { hours: '5', date: '2026-11-01' });
     await post(client, '/cs', { hours: '8' });
     const [row] = await db.execute('SELECT SUM(hours) AS total FROM cs_logs');
     expect(Number(row.total)).toBe(13);
-    const weeks = await db.execute(
-      "SELECT DATE_FORMAT(week_start, '%Y-%m-%d') AS w FROM cs_logs ORDER BY id",
+    const rows = await db.execute(
+      `SELECT DATE_FORMAT(activity_date, '%Y-%m-%d') AS d, DATE_FORMAT(week_start, '%Y-%m-%d') AS w
+       FROM cs_logs ORDER BY id`,
     );
-    expect(weeks[0].w).toBe('2026-11-16'); // Monday of that week
+    // A Sunday keeps its own date; the weekly list groups it under Monday 26 Oct.
+    expect(rows[0]).toEqual({ d: '2026-11-01', w: '2026-10-26' });
+    const page = (await client.get('/cs')).text;
+    expect(page).toContain('1 Nov 2026');
+    expect(page).toContain('26 Okt – 1 Nov 2026');
     expect((await client.get('/')).text).toContain('Target tercapai');
   });
 
