@@ -11,8 +11,8 @@
     <% if (bodyClass === 'is-report') { %><meta name="robots" content="noindex, nofollow" /><% } %>
     <meta name="csrf-token" content="<%= csrfToken %>" />
     <link rel="icon" href="/static/images/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/css/styles.css?v=<%= app.version %>" />
-    <script src="/static/js/app.js?v=<%= app.version %>" defer></script>
+    <link rel="stylesheet" href="/static/css/styles.css?v=<%= app.assetVersion %>" />
+    <script src="/static/js/app.js?v=<%= app.assetVersion %>" defer></script>
   </head>
   <body class="<%= bodyClass %>">
     <% if (currentUser && !['is-auth', 'is-wizard', 'is-report'].includes(bodyClass)) { %>
