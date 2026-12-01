@@ -71,6 +71,11 @@ async function transcribe(buffer, mimeType = 'audio/webm') {
   form.append('file', new Blob([buffer], { type: mimeType }), `voice.${extension}`);
   form.append('model', env.openai.transcribeModel);
   form.append('language', 'id');
+  // Vocabulary hint so program terms are spelled the way the parser expects.
+  form.append(
+    'prompt',
+    'PPG, enroll, enrollment, DP, PR, pelunasan, isi form, Basic, CS, community service, LS, leadership study, halaman, buku, jam, berat badan, kg.',
+  );
   const body = await request('/audio/transcriptions', { method: 'POST', body: form });
   return String(body?.text || '').trim();
 }

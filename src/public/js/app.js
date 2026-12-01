@@ -503,11 +503,17 @@
   });
 
   /* ------------------------------------------------------------ voice input */
+  // With an OpenAI key, voice is recorded and transcribed by Whisper on the
+  // server: one microphone permission, consistent results on every browser.
+  // The browser's own speech recognition is only a fallback without a key.
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var canRecord = aiEnabled && navigator.mediaDevices && window.MediaRecorder;
-  var recognition = null;
-  var recorder = null;
+  var canRecord =
+    aiEnabled &&
+    !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
+    !!window.MediaRecorder;
   var listening = false;
+  var busy = false;
+  var stopCurrent = null;
 
   function setListening(state, status) {
     listening = state;
@@ -516,14 +522,263 @@
     micStatus.textContent = status || '';
   }
 
+  function setBusy(state) {
+    busy = state;
+    micButton.disabled = state;
+    micButton.classList.toggle('is-busy', state);
+  }
+
   function stopListening() {
-    if (!listening) return;
-    if (recognition) recognition.stop();
-    if (recorder && recorder.state === 'recording') recorder.stop();
+    if (listening && stopCurrent) stopCurrent();
   }
 
   function autoSubmit() {
     if (input.value.trim().length >= 2) form.requestSubmit();
+  }
+
+  function appendText(text) {
+    var base = input.value.trim();
+    input.value = ((base ? base + ' ' : '') + text).trim();
+  }
+
+  var DENIED_HELP =
+    'Izin mikrofon diblokir. Ketuk ikon gembok/“aA” di bilah alamat → Mikrofon → Izinkan, lalu muat ulang.';
+
+  /* ---- shared microphone: asked once, reused while the assistant is open */
+  var micStream = null;
+  var micRequest = null;
+  var audioContext = null;
+
+  function streamIsLive(stream) {
+    return (
+      stream &&
+      stream.getAudioTracks().some(function (track) {
+        return track.readyState === 'live';
+      })
+    );
+  }
+
+  function getMic() {
+    if (streamIsLive(micStream)) return Promise.resolve(micStream);
+    if (micRequest) return micRequest;
+    micRequest = navigator.mediaDevices
+      .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      .then(function (stream) {
+        micStream = stream;
+        micRequest = null;
+        return stream;
+      })
+      .catch(function (error) {
+        micRequest = null;
+        throw error;
+      });
+    return micRequest;
+  }
+
+  function releaseMic() {
+    stopListening();
+    if (micStream) {
+      micStream.getTracks().forEach(function (track) {
+        track.stop();
+      });
+    }
+    micStream = null;
+    if (audioContext && audioContext.state !== 'closed') audioContext.close();
+    audioContext = null;
+  }
+
+  // Turn the microphone off when the assistant closes or the page goes away.
+  sheet.addEventListener('close', releaseMic);
+  window.addEventListener('pagehide', releaseMic);
+
+  function pickMimeType() {
+    var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < types.length; i++) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) return types[i];
+    }
+    return '';
+  }
+
+  /** Calls onSilence once speech has started and then stopped for a moment. */
+  function watchSilence(stream, onSilence, onNoSpeech) {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return function () {};
+    if (!audioContext || audioContext.state === 'closed') audioContext = new Context();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    var source = audioContext.createMediaStreamSource(stream);
+    var analyser = audioContext.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    var samples = new Float32Array(analyser.fftSize);
+    var started = Date.now();
+    var heardAt = 0;
+    var spoke = false;
+    var timer = setInterval(function () {
+      analyser.getFloatTimeDomainData(samples);
+      var sum = 0;
+      for (var i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+      var level = Math.sqrt(sum / samples.length);
+      var now = Date.now();
+      if (level > 0.02) {
+        spoke = true;
+        heardAt = now;
+      } else if (spoke && now - heardAt > 1600) {
+        stop();
+        onSilence();
+      } else if (!spoke && now - started > 8000) {
+        stop();
+        onNoSpeech();
+      }
+    }, 100);
+    function stop() {
+      clearInterval(timer);
+      try {
+        source.disconnect();
+      } catch (error) {
+        /* already disconnected */
+      }
+    }
+    return stop;
+  }
+
+  function startRecording() {
+    var cancelled = false;
+    // Tapping again while the permission prompt is still open cancels it.
+    stopCurrent = function () {
+      cancelled = true;
+      stopCurrent = null;
+      setListening(false, '');
+    };
+    setListening(true, 'Menyiapkan mikrofon… izinkan jika diminta');
+    getMic()
+      .then(function (stream) {
+        if (cancelled) return;
+        var mimeType = pickMimeType();
+        var recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType: mimeType })
+          : new MediaRecorder(stream);
+        var chunks = [];
+        var noSpeech = false;
+        var stopWatch = function () {};
+        var maxTimer = null;
+
+        function finish() {
+          if (recorder.state === 'recording') recorder.stop();
+        }
+        stopCurrent = finish;
+
+        recorder.ondataavailable = function (event) {
+          if (event.data && event.data.size) chunks.push(event.data);
+        };
+        recorder.onstop = function () {
+          stopWatch();
+          clearTimeout(maxTimer);
+          stopCurrent = null;
+          var type = (recorder.mimeType || mimeType || 'audio/webm').split(';')[0];
+          var blob = new Blob(chunks, { type: type });
+          if (noSpeech || blob.size < 1500) {
+            setListening(
+              false,
+              noSpeech
+                ? 'Tidak ada suara terdeteksi. Ketuk mikrofon lalu bicara.'
+                : 'Rekaman terlalu pendek. Coba lagi.',
+            );
+            return;
+          }
+          setListening(false, 'Mengubah suara ke teks…');
+          setBusy(true);
+          api('/api/v1/assistant/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': type },
+            body: blob,
+          })
+            .then(function (data) {
+              micStatus.textContent = '';
+              if (!data.text) {
+                micStatus.textContent = 'Suara tidak terdengar jelas. Coba lagi.';
+                return;
+              }
+              appendText(data.text);
+              autoSubmit();
+            })
+            .catch(function (error) {
+              micStatus.textContent = error.message || 'Gagal mengubah suara ke teks.';
+            })
+            .then(function () {
+              setBusy(false);
+            });
+        };
+
+        recorder.start(250);
+        setListening(true, 'Mendengarkan… bicara sekarang (berhenti otomatis)');
+        stopWatch = watchSilence(stream, finish, function () {
+          noSpeech = true;
+          finish();
+        });
+        maxTimer = setTimeout(finish, 60000);
+      })
+      .catch(function (error) {
+        if (cancelled) return;
+        stopCurrent = null;
+        var denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+        var missing = error && error.name === 'NotFoundError';
+        setListening(
+          false,
+          denied
+            ? DENIED_HELP
+            : missing
+              ? 'Mikrofon tidak ditemukan.'
+              : 'Mikrofon tidak bisa dipakai. Coba lagi.',
+        );
+      });
+  }
+
+  function startRecognition() {
+    var finalText = '';
+    var failed = false;
+    var base = input.value.trim();
+    var recognition = new Recognition();
+    recognition.lang = 'id-ID';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    stopCurrent = function () {
+      recognition.stop();
+    };
+    recognition.onresult = function (event) {
+      var interim = '';
+      finalText = '';
+      // Rebuild from all results: some Android builds resend earlier ones.
+      for (var i = 0; i < event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript + ' ';
+        else interim += event.results[i][0].transcript;
+      }
+      input.value = ((base ? base + ' ' : '') + (finalText + interim)).trim();
+    };
+    recognition.onerror = function (event) {
+      if (event.error === 'aborted') return;
+      failed = true;
+      var message =
+        event.error === 'not-allowed' || event.error === 'service-not-allowed'
+          ? DENIED_HELP
+          : event.error === 'no-speech'
+            ? 'Tidak ada suara terdeteksi. Ketuk mikrofon lalu bicara.'
+            : event.error === 'network'
+              ? 'Koneksi ke layanan suara terputus. Coba lagi.'
+              : 'Voice input gagal (' + event.error + '). Coba lagi.';
+      setListening(false, message);
+    };
+    recognition.onend = function () {
+      stopCurrent = null;
+      if (!failed) setListening(false, '');
+      if (!failed && finalText.trim()) autoSubmit();
+    };
+    try {
+      recognition.start();
+      setListening(true, 'Mendengarkan… bicara sekarang');
+    } catch (error) {
+      setListening(false, 'Voice input tidak bisa dimulai. Coba lagi.');
+    }
   }
 
   if (!window.isSecureContext) {
@@ -540,88 +795,29 @@
       link.href = httpsUrl;
       micStatus.appendChild(link);
     });
-  } else if (Recognition) {
+  } else if (canRecord || Recognition) {
     micButton.hidden = false;
     micButton.addEventListener('click', function () {
+      if (busy) return;
       if (listening) return stopListening();
-      var base = input.value.trim();
-      var finalText = '';
-      recognition = new Recognition();
-      recognition.lang = 'id-ID';
-      recognition.interimResults = true;
-      recognition.continuous = false;
-      recognition.onresult = function (event) {
-        var interim = '';
-        for (var i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
-          else interim += event.results[i][0].transcript;
-        }
-        input.value = (base ? base + ' ' : '') + (finalText + interim).trim();
-      };
-      var failed = false;
-      recognition.onerror = function (event) {
-        failed = true;
-        var message =
-          event.error === 'not-allowed'
-            ? 'Izin mikrofon ditolak. Aktifkan di pengaturan browser.'
-            : event.error === 'no-speech'
-              ? 'Tidak ada suara terdeteksi. Coba lagi.'
-              : 'Voice input gagal (' + event.error + ').';
-        setListening(false, message);
-      };
-      recognition.onend = function () {
-        if (!failed) setListening(false, '');
-        if (!failed && finalText) autoSubmit();
-      };
-      try {
-        recognition.start();
-        setListening(true, 'Mendengarkan… bicara sekarang');
-      } catch (error) {
-        setListening(false, 'Voice input tidak bisa dimulai.');
-      }
+      if (canRecord) startRecording();
+      else startRecognition();
     });
-  } else if (canRecord) {
-    // Fallback: record audio and let the server transcribe it with OpenAI.
-    micButton.hidden = false;
-    micButton.addEventListener('click', function () {
-      if (listening) return stopListening();
-      navigator.mediaDevices
-        .getUserMedia({ audio: true })
-        .then(function (stream) {
-          var chunks = [];
-          recorder = new MediaRecorder(stream);
-          recorder.ondataavailable = function (event) {
-            if (event.data && event.data.size) chunks.push(event.data);
-          };
-          recorder.onstop = function () {
-            stream.getTracks().forEach(function (track) {
-              track.stop();
-            });
-            setListening(false, 'Mengubah suara ke teks…');
-            var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-            api('/api/v1/assistant/transcribe', {
-              method: 'POST',
-              headers: { 'Content-Type': (blob.type || 'audio/webm').split(';')[0] },
-              body: blob,
-            })
-              .then(function (data) {
-                micStatus.textContent = '';
-                input.value = (
-                  (input.value.trim() ? input.value.trim() + ' ' : '') + data.text
-                ).trim();
-                autoSubmit();
-              })
-              .catch(function (error) {
-                micStatus.textContent = error.message;
-              });
-          };
-          recorder.start();
-          setListening(true, 'Merekam… tekan lagi untuk selesai');
-          setTimeout(stopListening, 30000);
+    // Tell people up front when the permission is already blocked.
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions
+        .query({ name: 'microphone' })
+        .then(function (status) {
+          function show() {
+            if (status.state === 'denied') micStatus.textContent = DENIED_HELP;
+            else if (micStatus.textContent === DENIED_HELP) micStatus.textContent = '';
+          }
+          show();
+          status.onchange = show;
         })
         .catch(function () {
-          setListening(false, 'Izin mikrofon ditolak. Aktifkan di pengaturan browser.');
+          /* not supported (e.g. older Safari) */
         });
-    });
+    }
   }
 })();

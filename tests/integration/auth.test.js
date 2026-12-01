@@ -179,7 +179,9 @@ describe('sign in with email + password', () => {
     await signIn(client, 'hilang@example.com', 'Akan Hilang');
     await db.execute("DELETE FROM users WHERE email = 'hilang@example.com'");
     expect((await client.get('/')).headers.location).toBe('/masuk');
-    expect((await client.get('/masuk')).status).toBe(200);
+    // The very next form still works (its CSRF token stays valid).
+    const step = await startWithEmail(client, 'baru.lagi@example.com');
+    expect(step.headers.location).toBe('/masuk/nama');
   });
 
   it('rejects invalid emails', async () => {

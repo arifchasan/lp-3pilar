@@ -1703,6 +1703,11 @@ input[aria-invalid='true'] {
   cursor: pointer;
 }
 
+.mic.is-busy {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 .mic.is-disabled {
   background: var(--surface-2);
   color: var(--muted);

@@ -35,9 +35,10 @@ const loadUser = asyncHandler(async (req, res, next) => {
 
   const row = await userRepository.findById(req.session.userId);
   if (!row) {
-    // The account is gone: start a fresh, signed-out session (destroying it
-    // would leave req.session undefined for the handlers that follow).
-    return req.session.regenerate((error) => next(error));
+    // The account is gone: carry on signed out. The session itself (and its
+    // CSRF token, already handed to this request's form) stays.
+    delete req.session.userId;
+    return next();
   }
 
   req.user = toPublicUser(row);
