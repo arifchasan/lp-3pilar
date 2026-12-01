@@ -140,6 +140,7 @@ const httpsKeyFile = readString('HTTPS_KEY_FILE', { fallback: undefined, max: 10
 const httpsCertFile = readString('HTTPS_CERT_FILE', { fallback: undefined, max: 1024 });
 
 const csTargetHours = readInt('CS_TARGET_HOURS', { fallback: 13, min: 1, max: 1000 });
+const programWeeks = readInt('PROGRAM_WEEKS', { fallback: 13, min: 1, max: 104 });
 
 const logLevel = readEnum('LOG_LEVEL', ['error', 'warn', 'info', 'http', 'debug'], 'info');
 const logDir = readString('LOG_DIR', { fallback: './logs', max: 512 });
@@ -237,6 +238,7 @@ module.exports = Object.freeze({
   },
   program: {
     csTargetHours,
+    weeks: programWeeks,
     maxActivePpg: 3,
   },
   logging: {

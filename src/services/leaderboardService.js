@@ -13,6 +13,7 @@ const {
   enrollmentOverall,
   lsOverall,
   expectedProgress,
+  programWeek,
   progressStatus,
 } = require('../utils/progress');
 
@@ -175,10 +176,6 @@ function aggregate(members, expected) {
   };
 }
 
-function daysBetween(from, to) {
-  return Math.ceil((new Date(`${to}T23:59:59`) - from) / (24 * 60 * 60 * 1000));
-}
-
 /**
  * Builds the full board for one LP. `viewer` is the signed-in participant
  * ({ id, lpId, sgId }) or, for the coordinator report, just `{ lpId }`.
@@ -190,7 +187,7 @@ async function buildBoard(user, today = new Date()) {
     leaderboardRepository.listLps(),
   ]);
   const expectedByLp = new Map(
-    lps.map((lp) => [lp.id, expectedProgress(lp.start_date, lp.end_date, today)]),
+    lps.map((lp) => [lp.id, expectedProgress(lp.start_date, env.program.weeks, today)]),
   );
   const everyone = scoreParticipants(users, data, expectedByLp);
   const me = everyone.find((p) => p.id === user.id) || null;
@@ -246,7 +243,7 @@ async function buildBoard(user, today = new Date()) {
             startDate: myLp.start_date,
             endDate: myLp.end_date,
             expected,
-            daysLeft: myLp.end_date ? Math.max(0, daysBetween(today, myLp.end_date)) : null,
+            week: programWeek(myLp.start_date, env.program.weeks, today),
           }
         : null,
       ...lpSummary,

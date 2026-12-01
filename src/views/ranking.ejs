@@ -3,7 +3,7 @@
 <header class="page-head">
   <p class="eyebrow">LP <%= currentUser.lpCode %> · SG <%= currentUser.sgName %></p>
   <h1>Peringkat &amp; Laporan</h1>
-  <p class="muted">Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor)<% if (s.lp && s.lp.expected !== null) { %>, dibandingkan dengan yang seharusnya sudah dicapai hari ini<% } %>.</p>
+  <p class="muted">Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor)<% if (s.lp && s.lp.expected !== null) { %>, dibandingkan dengan target minggu ini (naik 1/<%= s.lp.week.total %> tiap minggu)<% } %>.</p>
 </header>
 
 <section class="card standing">
@@ -29,17 +29,18 @@
       <div class="period-row">
         <div>
           <p class="eyebrow">Periode LP <%= s.lp.code %></p>
-          <p class="period-dates"><%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> – <%= format.date(s.lp.endDate + 'T00:00:00+07:00') %></p>
-          <p class="muted small"><%= s.lp.daysLeft > 0 ? 'Sisa ' + s.lp.daysLeft + ' hari' : 'Periode selesai' %></p>
+          <% const w = s.lp.week; %>
+          <p class="period-dates"><%= w.week === 0 ? 'Belum dimulai' : 'Minggu ' + w.week + ' dari ' + w.total %></p>
+          <p class="muted small">Mulai <%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> · <%= w.week === 0 ? w.total + ' minggu' : w.left > 0 ? 'sisa ' + w.left + ' minggu' : 'periode selesai' %></p>
         </div>
         <div class="period-expected">
           <strong><%= Math.round(s.lp.expected) %>%</strong>
-          <small>harus sudah dicapai hari ini</small>
+          <small>target sampai minggu ini</small>
         </div>
       </div>
     <% } else { %>
       <p class="eyebrow">Periode LP <%= currentUser.lpCode %></p>
-      <p class="muted small">Tanggal mulai &amp; selesai program belum diatur, jadi persentase yang seharusnya sudah dicapai belum bisa dihitung.</p>
+      <p class="muted small">Tanggal mulai program belum diatur, jadi target mingguan belum bisa dihitung.</p>
     <% } %>
   </section>
 

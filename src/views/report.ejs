@@ -11,7 +11,7 @@
   </div>
   <button type="button" class="button button-ghost no-print" data-print>Cetak / PDF</button>
 </header>
-<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor).</p>
+<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor). Target naik 1/<%= board.summary.lp && board.summary.lp.week ? board.summary.lp.week.total : 13 %> tiap minggu.</p>
 
 <% if (lps.length > 1) { %>
   <nav class="chips chips-wrap no-print" aria-label="Pilih LP">
@@ -34,17 +34,18 @@
       <div class="period-row">
         <div>
           <p class="eyebrow">Periode LP <%= s.lp.code %></p>
-          <p class="period-dates"><%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> – <%= format.date(s.lp.endDate + 'T00:00:00+07:00') %></p>
-          <p class="muted small"><%= s.lp.daysLeft > 0 ? 'Sisa ' + s.lp.daysLeft + ' hari' : 'Periode selesai' %></p>
+          <% const w = s.lp.week; %>
+          <p class="period-dates"><%= w.week === 0 ? 'Belum dimulai' : 'Minggu ' + w.week + ' dari ' + w.total %></p>
+          <p class="muted small">Mulai <%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> · <%= w.week === 0 ? w.total + ' minggu' : w.left > 0 ? 'sisa ' + w.left + ' minggu' : 'periode selesai' %></p>
         </div>
         <div class="period-expected">
           <strong><%= Math.round(s.lp.expected) %>%</strong>
-          <small>harus sudah dicapai hari ini</small>
+          <small>target sampai minggu ini</small>
         </div>
       </div>
     <% } else { %>
       <p class="eyebrow">Periode LP <%= lp.code %></p>
-      <p class="muted small">Periode belum diatur, jadi target "harus dicapai" belum bisa dihitung.</p>
+      <p class="muted small">Tanggal mulai program belum diatur, jadi target mingguan belum bisa dihitung.</p>
     <% } %>
   </section>
 

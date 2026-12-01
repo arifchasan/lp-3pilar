@@ -15,7 +15,7 @@ plus enrollment. Dibangun dengan **Node.js + Express + MySQL + EJS**, asisten up
 | **Masuk** | Email lalu password. Email sudah ada → masukkan password (peserta lama yang belum punya password membuatnya di sini); email baru → isi nama, wajib pilih **LP** (mis. 201) dan **SG** (Small Group), dan buat password (min. 8 karakter, disimpan dengan scrypt). Password bisa diganti di Profil. Peserta lama tanpa LP/SG diarahkan ke `/lengkapi`. |
 | **Wizard pertama kali** (`/mulai`) | Setelah daftar, peserta wajib mengisi PPG 1, PPG 2, PPG 3, target enroll (jumlah orang) dan target LS (jumlah buku, opsional langsung buku pertama). Bisa dilanjutkan kapan saja; aplikasi baru terbuka setelah selesai. |
 | **Laporan Senior & Koordinator** | Terbuka tanpa login di `/laporan`: semua LP, ringkasan, tabel semua peserta, detail per orang, per SG dan per LP. Bisa dicetak / disimpan PDF. |
-| **Peringkat & Laporan** | Skor = rata-rata progres PPG, Enrollment, CS, LS. Tab **Ringkasan** (periode LP, % yang harus sudah dicapai hari ini, rata-rata per pilar, status on track/tertinggal, teratas & perlu perhatian), **Individu** (detail tiap peserta: sebelumnya, deklarasi, sekarang, %), **Per SG** dan **Per LP**. |
+| **Peringkat & Laporan** | Skor = rata-rata progres PPG, Enrollment dan CS (LS dipantau tapi tidak dihitung). Target mingguan: program 13 minggu (`PROGRAM_WEEKS`) dihitung dari tanggal mulai LP, jadi minggu ke-N harus mencapai N/13. Tab **Ringkasan** (minggu ke berapa, target minggu ini, rata-rata per pilar, status on track/tertinggal, teratas & perlu perhatian), **Individu** (detail tiap peserta: sebelumnya, deklarasi, sekarang, %), **Per SG** dan **Per LP**. |
 | **Asisten (tombol Update)** | Floating button membuka sheet: ketik atau ucapkan kalimat seperti *"berat badan saya sekarang 74"* atau *"buku sudah saya baca 18 halaman"*. ChatGPT memetakan kalimat ke PPG/LS/CS/Enrollment, menampilkan pratinjau (progres sebelum → sesudah), dan baru disimpan setelah dikonfirmasi. |
 | **Voice input** | Web Speech API (`id-ID`) di browser; fallback rekam audio → transkripsi OpenAI (`whisper-1`) untuk browser tanpa speech recognition. |
 
@@ -70,7 +70,7 @@ LP 201 dengan SG Avengers, Amore Armor, Garuda dan Wolf dibuat oleh migrasi `008
 npm run lp -- list
 npm run lp -- add 202 "Nama SG 1" "Nama SG 2"
 npm run lp -- basic 202 Februari Maret April   # pilihan Basic, sesuai urutan
-npm run lp -- periode 201 2026-09-01 2027-01-31  # periode program (untuk % yang harus dicapai)
+npm run lp -- periode 201 2026-09-01 2027-01-31  # tanggal mulai (dasar minggu ke-1) & selesai program
 npm run user -- reset-sandi nama@email.com        # lupa password: peserta membuat password baru saat masuk
 ```
 

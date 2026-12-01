@@ -79,16 +79,30 @@ function lsOverall(books, target) {
   return finished ? 100 : 0;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * How far along the program should be today, assuming steady progress from
- * the LP's start date to its end date. Returns null when no period is set.
+ * Which program week `today` falls in, counted in whole weeks from the LP's
+ * start date (week 1 = its first 7 days), capped at `totalWeeks`.
+ * Returns null when no start date is set; week 0 means not started yet.
  */
-function expectedProgress(startDate, endDate, today = new Date()) {
-  if (!startDate || !endDate) return null;
+function programWeek(startDate, totalWeeks, today = new Date()) {
+  if (!startDate || !(totalWeeks > 0)) return null;
   const start = new Date(`${startDate}T00:00:00`).getTime();
-  const end = new Date(`${endDate}T23:59:59`).getTime();
-  if (!(end > start)) return null;
-  return round1(clampPercent(((today.getTime() - start) / (end - start)) * 100));
+  if (Number.isNaN(start)) return null;
+  const days = Math.floor((today.getTime() - start) / DAY_MS);
+  const week = days < 0 ? 0 : Math.min(totalWeeks, Math.floor(days / 7) + 1);
+  return { week, total: totalWeeks, left: totalWeeks - week };
+}
+
+/**
+ * The progress that should be reached by the end of the current program
+ * week: week / totalWeeks (e.g. week 6 of 13 => 46%). Null without a start date.
+ */
+function expectedProgress(startDate, totalWeeks, today = new Date()) {
+  const position = programWeek(startDate, totalWeeks, today);
+  if (!position) return null;
+  return round1((position.week / position.total) * 100);
 }
 
 /** on-track / warning (≤10 points behind) / behind, or null without a period. */
@@ -109,6 +123,7 @@ function weekStart(date = new Date()) {
 }
 
 module.exports = {
+  programWeek,
   clampPercent,
   round1,
   ppgProgress,

@@ -65,7 +65,7 @@ describe('peringkat & laporan', () => {
     expect(page.text).toMatch(/68 <small>kg/); // deklarasi
   });
 
-  it('compares progress with what should be reached by today', async () => {
+  it('compares progress with the target for the current program week', async () => {
     const { budi } = await seed();
     const noPeriod = await budi.get('/peringkat');
     expect(noPeriod.text).toContain('belum diatur');
@@ -73,7 +73,9 @@ describe('peringkat & laporan', () => {
     // A period that is already over means 100% should be reached.
     await setPeriod('2020-01-01', '2020-06-30');
     const summary = await budi.get('/peringkat');
-    expect(summary.text).toContain('harus sudah dicapai hari ini');
+    expect(summary.text).toContain('target sampai minggu ini');
+    expect(summary.text).toContain('Minggu 13 dari 13');
+    expect(summary.text).toContain('periode selesai');
     expect(summary.text).toContain('Perlu perhatian');
     expect(summary.text).toContain('status-behind');
     expect(summary.text).toContain('harus 100%');
