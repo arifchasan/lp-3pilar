@@ -1,7 +1,9 @@
-<%# LP + SG selects. locals: lps, selectedLp, selectedSg %>
+<%# LP + SG selects: the SG list always belongs to the chosen LP. locals: lps, selectedLp, selectedSg %>
 <% const lpValue = String(typeof selectedLp !== 'undefined' && selectedLp ? selectedLp : (lps.length === 1 ? lps[0].id : ''));
-   const sgValue = String(typeof selectedSg !== 'undefined' && selectedSg ? selectedSg : ''); %>
-<div class="field-row" data-group-fields>
+   const sgValue = String(typeof selectedSg !== 'undefined' && selectedSg ? selectedSg : '');
+   const chosenLp = lps.find((lp) => String(lp.id) === lpValue) || null;
+   const groupsByLp = Object.fromEntries(lps.map((lp) => [lp.id, lp.groups.map((sg) => ({ id: sg.id, name: sg.name }))])); %>
+<div class="field-row" data-group-fields data-groups="<%= JSON.stringify(groupsByLp) %>">
   <label class="field field-narrow">
     <span class="field-label">LP</span>
     <select name="lp_id" required data-lp-select>
@@ -13,15 +15,11 @@
   </label>
   <label class="field">
     <span class="field-label">Small Group (SG)</span>
-    <select name="sg_id" required data-sg-select>
-      <option value="" disabled <%= sgValue ? '' : 'selected' %>>Pilih SG</option>
-      <% lps.forEach((lp) => { %>
-        <optgroup label="LP <%= lp.code %>" data-lp="<%= lp.id %>">
-          <% lp.groups.forEach((sg) => { %>
-            <option value="<%= sg.id %>" data-lp="<%= lp.id %>" <%= String(sg.id) === sgValue ? 'selected' : '' %>><%= sg.name %></option>
-          <% }) %>
-        </optgroup>
-      <% }) %>
+    <select name="sg_id" required data-sg-select <%= chosenLp ? '' : 'disabled' %>>
+      <option value="" disabled <%= sgValue ? '' : 'selected' %>><%= chosenLp ? 'Pilih SG' : 'Pilih LP dulu' %></option>
+      <% if (chosenLp) { chosenLp.groups.forEach((sg) => { %>
+        <option value="<%= sg.id %>" <%= String(sg.id) === sgValue ? 'selected' : '' %>><%= sg.name %></option>
+      <% }) } %>
     </select>
   </label>
 </div>

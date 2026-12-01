@@ -184,6 +184,39 @@ describe('sign in with email + password', () => {
     expect(step.headers.location).toBe('/masuk/nama');
   });
 
+  it("lists only the chosen LP's small groups", async () => {
+    await db.execute("INSERT INTO lps (code) VALUES ('999')");
+    const [lp] = await db.execute("SELECT id FROM lps WHERE code = '999'");
+    await db.execute("INSERT INTO small_groups (lp_id, name) VALUES (?, 'Elang')", [lp.id]);
+    try {
+      const client = agent();
+      await startWithEmail(client, 'pilih@example.com');
+      const page = (await client.get('/masuk/nama')).text;
+      // Two LPs: nothing chosen yet, so the SG list waits for an LP.
+      expect(page).toContain('Pilih LP dulu');
+      const sgSelect = page.slice(
+        page.indexOf('data-sg-select'),
+        page.indexOf('</select>', page.indexOf('data-sg-select')),
+      );
+      expect(sgSelect).not.toContain('Elang');
+      expect(sgSelect).not.toContain('Garuda');
+      expect(page).toContain('Elang'); // in the data the browser uses to fill the list
+
+      // After a failed submit the chosen LP's groups are rendered.
+      const csrf = await tokenFrom(client, '/masuk/nama');
+      const retry = await client
+        .post('/masuk/nama')
+        .type('form')
+        .send({ _csrf: csrf, name: 'Pilih', lp_id: lp.id });
+      const retrySelect = retry.text.slice(retry.text.indexOf('data-sg-select'));
+      expect(retrySelect.slice(0, retrySelect.indexOf('</select>'))).toContain('Elang');
+      expect(retrySelect.slice(0, retrySelect.indexOf('</select>'))).not.toContain('Garuda');
+    } finally {
+      await db.execute('DELETE FROM small_groups WHERE lp_id = ?', [lp.id]);
+      await db.execute('DELETE FROM lps WHERE id = ?', [lp.id]);
+    }
+  });
+
   it('rejects invalid emails', async () => {
     const response = await startWithEmail(agent(), 'nope');
     expect(response.status).toBe(422);

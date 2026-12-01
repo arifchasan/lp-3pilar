@@ -262,22 +262,33 @@
     updatePpgForm();
   }
 
-  /* ------------------------------------------------------------ LP -> SG filter */
+  /* ------------------------------------------------------------ LP -> SG list */
+  // The SG list is rebuilt for the chosen LP (hiding <option>s doesn't work on iOS).
   document.querySelectorAll('[data-group-fields]').forEach(function (wrapper) {
     var lpSelect = $('[data-lp-select]', wrapper);
     var sgSelect = $('[data-sg-select]', wrapper);
-    var filter = function () {
-      var lp = lpSelect.value;
-      sgSelect.querySelectorAll('optgroup').forEach(function (group) {
-        var match = !lp || group.dataset.lp === lp;
-        group.hidden = !match;
-        group.disabled = !match;
+    var groupsByLp = {};
+    try {
+      groupsByLp = JSON.parse(wrapper.dataset.groups || '{}');
+    } catch (error) {
+      return;
+    }
+    lpSelect.addEventListener('change', function () {
+      var groups = groupsByLp[lpSelect.value] || [];
+      sgSelect.textContent = '';
+      var placeholder = el('option', '', groups.length ? 'Pilih SG' : 'Belum ada SG di LP ini');
+      placeholder.value = '';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      sgSelect.appendChild(placeholder);
+      groups.forEach(function (group) {
+        var option = el('option', '', group.name);
+        option.value = String(group.id);
+        sgSelect.appendChild(option);
       });
-      var selected = sgSelect.selectedOptions[0];
-      if (selected && selected.dataset.lp && selected.dataset.lp !== lp) sgSelect.value = '';
-    };
-    lpSelect.addEventListener('change', filter);
-    filter();
+      sgSelect.disabled = groups.length === 0;
+      if (groups.length) sgSelect.focus();
+    });
   });
 
   /* ------------------------------------------------------------ assistant sheet */
