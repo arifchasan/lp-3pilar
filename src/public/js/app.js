@@ -325,18 +325,19 @@
       .then(function (data) {
         var ideas = [];
         (data.ppgs || []).forEach(function (ppg) {
-          if (ppg.metric_type === 'percent')
+          if (ppg.metric_type === 'percent') {
             ideas.push(
               ppg.title + ' sudah ' + Math.min(100, Math.round(ppg.current_value) + 10) + '%',
             );
-          else ideas.push(ppg.title + ' sekarang ');
+          } else ideas.push(ppg.title + ' sekarang ');
         });
-        if (data.book)
+        if (data.book) {
           ideas.push(
             'Buku sudah saya baca ' +
               Math.min(data.book.total_pages, data.book.pages_read + 10) +
               ' halaman',
           );
+        }
         ideas.push('Community service minggu ini 2 jam');
         if ((data.enrollments || []).length) ideas.push('DP enrollment sudah dibayar');
         chipsBox.innerHTML = '';
@@ -480,12 +481,16 @@
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
+    if (listening) {
+      // Still recording: finish it; the transcript is processed right after.
+      stopListening();
+      return;
+    }
     var text = input.value.trim();
     if (text.length < 2) {
       input.focus();
       return;
     }
-    stopListening();
     busy(submitButton, 'Memproses…');
     postJson('/api/v1/assistant/propose', { text: text })
       .then(function (data) {
@@ -512,7 +517,7 @@
     !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
     !!window.MediaRecorder;
   var listening = false;
-  var busy = false;
+  var micBusy = false;
   var stopCurrent = null;
 
   function setListening(state, status) {
@@ -523,7 +528,7 @@
   }
 
   function setBusy(state) {
-    busy = state;
+    micBusy = state;
     micButton.disabled = state;
     micButton.classList.toggle('is-busy', state);
   }
@@ -600,11 +605,25 @@
   }
 
   /** Calls onSilence once speech has started and then stopped for a moment. */
-  function watchSilence(stream, onSilence, onNoSpeech) {
+  /** iOS only runs audio analysis when it is started from the tap itself. */
+  function unlockAudio() {
     var Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return function () {};
-    if (!audioContext || audioContext.state === 'closed') audioContext = new Context();
-    if (audioContext.state === 'suspended') audioContext.resume();
+    if (!Context) return;
+    try {
+      if (!audioContext || audioContext.state === 'closed') audioContext = new Context();
+      if (audioContext.state !== 'running') audioContext.resume();
+    } catch (error) {
+      audioContext = null;
+    }
+  }
+
+  /**
+   * Calls onSilence once speech has started and then stopped for a moment.
+   * If the analyser never hears anything at all (audio analysis blocked), it
+   * stays quiet and recording ends with a tap on the mic or "Proses".
+   */
+  function watchSilence(stream, onSilence, onNoSpeech) {
+    if (!audioContext) return function () {};
     var source = audioContext.createMediaStreamSource(stream);
     var analyser = audioContext.createAnalyser();
     analyser.fftSize = 1024;
@@ -613,12 +632,15 @@
     var started = Date.now();
     var heardAt = 0;
     var spoke = false;
+    var alive = false;
     var timer = setInterval(function () {
       analyser.getFloatTimeDomainData(samples);
       var sum = 0;
       for (var i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
       var level = Math.sqrt(sum / samples.length);
       var now = Date.now();
+      if (level > 0) alive = true;
+      if (!alive) return;
       if (level > 0.02) {
         spoke = true;
         heardAt = now;
@@ -642,6 +664,7 @@
   }
 
   function startRecording() {
+    unlockAudio();
     var cancelled = false;
     // Tapping again while the permission prompt is still open cancels it.
     stopCurrent = function () {
@@ -709,8 +732,10 @@
             });
         };
 
-        recorder.start(250);
-        setListening(true, 'Mendengarkan… bicara sekarang (berhenti otomatis)');
+        // Safari's MP4 recorder is most reliable without timeslices.
+        if (/mp4/.test(recorder.mimeType || mimeType)) recorder.start();
+        else recorder.start(250);
+        setListening(true, 'Mendengarkan… bicara, lalu diam sebentar atau ketuk Proses');
         stopWatch = watchSilence(stream, finish, function () {
           noSpeech = true;
           finish();
@@ -798,7 +823,7 @@
   } else if (canRecord || Recognition) {
     micButton.hidden = false;
     micButton.addEventListener('click', function () {
-      if (busy) return;
+      if (micBusy) return;
       if (listening) return stopListening();
       if (canRecord) startRecording();
       else startRecognition();

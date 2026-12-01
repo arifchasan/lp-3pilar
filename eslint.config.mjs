@@ -3,14 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: [
-      'node_modules/**',
-      'coverage/**',
-      'logs/**',
-      '.freebuff/**',
-      'src/public/js/**',
-      'src/views/**',
-    ],
+    ignores: ['node_modules/**', 'coverage/**', 'logs/**', '.freebuff/**', 'src/views/**'],
   },
   js.configs.recommended,
   {
@@ -44,12 +37,19 @@ export default [
     },
   },
   {
+    // Plain browser script (no build step): `var` is fine, but a name may not
+    // be declared twice in one scope (that once broke the "Proses" button).
     files: ['src/public/js/**/*.js'],
     languageOptions: {
       sourceType: 'script',
       globals: {
         ...globals.browser,
       },
+    },
+    rules: {
+      'no-var': 'off',
+      'prefer-const': 'off',
+      'no-redeclare': ['error', { builtinGlobals: false }],
     },
   },
   {
