@@ -1,0 +1,1 @@
+<% if (!rank) { %><span class="rank rank-n">–</span><% } else { %><span class="rank rank-<%= rank <= 3 ? rank : 'n' %>"><%= rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '#' + rank %></span><% } %>

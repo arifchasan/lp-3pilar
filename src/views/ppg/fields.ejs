@@ -1,0 +1,41 @@
+<%# PPG definition fields. locals: values, metricTypes %>
+<% const type = values.metric_type || 'decrease'; %>
+<label class="field">
+  <span class="field-label">Judul PPG</span>
+  <input type="text" name="title" maxlength="160" value="<%= values.title || '' %>" placeholder="mis. Turun berat badan" required />
+</label>
+
+<fieldset class="field">
+  <legend class="field-label">Jenis pengukuran</legend>
+  <div class="choice-grid">
+    <% Object.entries(metricTypes).forEach(([key, meta]) => { %>
+      <label class="choice">
+        <input type="radio" name="metric_type" value="<%= key %>" <%= type === key ? 'checked' : '' %> data-metric-type />
+        <span class="choice-body">
+          <%- include('../partials/icon', { name: key === 'percent' ? 'target' : key === 'increase' ? 'up' : 'down' }) %>
+          <strong><%= meta.label %></strong>
+          <small><%= meta.hint %></small>
+        </span>
+      </label>
+    <% }) %>
+  </div>
+</fieldset>
+
+<div class="numeric-fields" data-numeric-fields <%= type === 'percent' ? 'hidden' : '' %>>
+  <div class="field-row">
+    <label class="field">
+      <span class="field-label">Nilai awal</span>
+      <input type="text" inputmode="decimal" name="start_value" value="<%= values.start_value || '' %>" placeholder="78" />
+    </label>
+    <label class="field">
+      <span class="field-label">Target</span>
+      <input type="text" inputmode="decimal" name="target_value" value="<%= values.target_value || '' %>" placeholder="68" />
+    </label>
+  </div>
+  <label class="field">
+    <span class="field-label">Satuan <small class="muted">(opsional)</small></span>
+    <input type="text" name="unit" maxlength="30" value="<%= values.unit || '' %>" placeholder="kg, bab, klien, …" />
+  </label>
+</div>
+
+<p class="form-hint" data-ppg-hint></p>

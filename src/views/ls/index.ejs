@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <p class="eyebrow tone-text-ls">Pilar 3</p>
+  <h1>Leadership Study</h1>
+  <p class="muted">Baca satu buku sampai selesai, lalu lanjut ke buku berikutnya.</p>
+</header>
+
+<section class="card target-card tone-ls">
+  <%- include('../partials/ring', { value: overall, tone: 'ls', size: 'md', label: 'Leadership Study' }) %>
+  <div class="target-body">
+    <span class="metric-value"><%= finished.length %><small> / <%= target || '–' %> buku selesai</small></span>
+    <details class="inline-edit">
+      <summary>Ubah target</summary>
+      <form method="post" action="/ls/target" class="quick-update">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="input-unit"><input type="number" inputmode="numeric" min="1" max="100" name="ls_target_books" value="<%= target || '' %>" required aria-label="Target jumlah buku" /><span>buku</span></div>
+        <button class="button" type="submit">Simpan</button>
+      </form>
+    </details>
+  </div>
+</section>
+
+<% if (book) { %>
+  <section class="card hero tone-ls">
+    <%- include('../partials/ring', { value: book.progress, tone: 'ls', size: 'lg', label: book.title }) %>
+    <div class="hero-book">
+      <p class="eyebrow">Sedang dibaca</p>
+      <h2><%= book.title %></h2>
+      <p class="muted">Halaman <strong><%= book.pages_read %></strong> dari <%= book.total_pages %> · sisa <%= book.remaining %></p>
+    </div>
+  </section>
+
+  <form method="post" action="/ls/<%= book.id %>/progress" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <h2 class="card-title">Update bacaan</h2>
+    <div class="segmented" role="radiogroup" aria-label="Cara mengisi">
+      <label><input type="radio" name="mode" value="set" checked /><span>Total sudah dibaca</span></label>
+      <label><input type="radio" name="mode" value="add" /><span>Tambah halaman</span></label>
+    </div>
+    <label class="field">
+      <span class="field-label">Halaman</span>
+      <div class="input-unit"><input type="number" inputmode="numeric" min="0" max="<%= book.total_pages %>" name="pages" placeholder="<%= book.pages_read %>" required /><span>hlm</span></div>
+    </label>
+    <button class="button button-block" type="submit">Simpan</button>
+  </form>
+
+  <% if (logs.length) { %>
+    <section class="section">
+      <div class="section-head"><h2>Riwayat baca</h2></div>
+      <ol class="timeline">
+        <% logs.forEach((log) => { %>
+          <li><span class="timeline-value">Halaman <%= log.pages_read %></span><span class="timeline-meta"><%= format.dateTime(log.created_at) %><%= log.source === 'ai' ? ' · via asisten' : '' %></span></li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
+
+  <details class="card disclosure">
+    <summary>Ubah detail buku</summary>
+    <form method="post" action="/ls/<%= book.id %>" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label class="field"><span class="field-label">Judul</span><input type="text" name="title" maxlength="200" value="<%= book.title %>" required /></label>
+      <label class="field"><span class="field-label">Total halaman</span><input type="number" inputmode="numeric" min="<%= Math.max(1, book.pages_read) %>" name="total_pages" value="<%= book.total_pages %>" required /></label>
+      <button class="button button-ghost button-block" type="submit">Simpan perubahan</button>
+    </form>
+    <form method="post" action="/ls/<%= book.id %>/hapus" data-confirm="Hapus buku &quot;<%= book.title %>&quot;?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button class="button button-text-danger" type="submit"><%- include('../partials/icon', { name: 'trash' }) %> Hapus buku</button>
+    </form>
+  </details>
+<% } else { %>
+  <form method="post" action="/ls" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <h2 class="card-title"><%= finished.length ? 'Mulai buku baru 📚' : 'Mulai buku pertama 📚' %></h2>
+    <label class="field">
+      <span class="field-label">Judul buku</span>
+      <input type="text" name="title" maxlength="200" value="<%= values.title || '' %>" placeholder="mis. The 7 Habits of Highly Effective People" required />
+    </label>
+    <label class="field">
+      <span class="field-label">Total halaman</span>
+      <div class="input-unit"><input type="number" inputmode="numeric" min="1" name="total_pages" value="<%= values.total_pages || '' %>" placeholder="320" required /><span>hlm</span></div>
+    </label>
+    <button class="button button-block" type="submit">Mulai baca</button>
+  </form>
+<% } %>
+
+<% if (finished.length) { %>
+  <section class="section">
+    <div class="section-head"><h2>Buku selesai (<%= finished.length %>)</h2></div>
+    <ul class="list">
+      <% finished.forEach((b) => { %>
+        <li class="list-item">
+          <span class="list-icon tone-ls"><%- include('../partials/icon', { name: 'book' }) %></span>
+          <span class="list-main"><%= b.title %><small class="muted"><%= b.total_pages %> halaman · selesai <%= format.date(b.finished_at) %></small></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+<%- include('../partials/footer') %>

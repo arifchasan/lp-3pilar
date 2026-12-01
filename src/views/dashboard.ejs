@@ -1,313 +1,121 @@
 <%- include('partials/head') %>
+<% const o = overview; %>
+<section class="hello">
+  <p class="muted"><%= format.date(new Date()) %></p>
+  <h1>Halo, <%= currentUser.firstName %> 👋</h1>
+</section>
 
-<div class="container">
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow"><%= format.formatDate(new Date(), 'long') %></p>
-      <h1>Hello, <%= currentUser.name.split(/\s+/)[0] %></h1>
-      <p class="muted">Here is how your body mass index is tracking.</p>
-    </div>
-    <div class="heading-actions">
-      <a class="button button-ghost" href="/measurements">All measurements</a>
-      <a class="button" href="#log-measurement">Log measurement</a>
-    </div>
+<% const pos = board.positions; %>
+<a href="/peringkat" class="card standing standing-link">
+  <%- include('partials/ring', { value: board.me ? board.me.score : 0, tone: 'ppg', size: 'md', label: 'Skor total' }) %>
+  <div class="standing-body">
+    <span class="eyebrow">Posisi kamu · LP <%= currentUser.lpCode %> · SG <%= currentUser.sgName %></span>
+    <span class="standing-line"><strong>#<%= pos.sg ? pos.sg.rank : '–' %></strong> dari <%= pos.sg ? pos.sg.total : 0 %> di SG <%= currentUser.sgName %></span>
+    <span class="standing-line"><strong>#<%= pos.lp ? pos.lp.rank : '–' %></strong> dari <%= pos.lp ? pos.lp.total : 0 %> di LP <%= currentUser.lpCode %></span>
+    <span class="standing-line muted">SG kamu #<%= pos.group ? pos.group.rank : '–' %> dari <%= pos.group ? pos.group.total : 0 %> SG aktif</span>
   </div>
+  <%- include('partials/icon', { name: 'arrow' }) %>
+</a>
 
-  <section class="metric-grid" aria-label="Key metrics">
-    <article class="card metric-card">
-      <p class="metric-label">Current BMI</p>
-      <% if (data.latest) { %>
-        <p class="metric-value"><%= format.formatBmi(data.latest.bmi) %></p>
-        <span class="badge badge-<%= data.latest.categoryTone %>"><%= data.latest.categoryLabel %></span>
-        <p class="metric-meta muted small">
-          <% if (data.bmiChange !== null) { %>
-            <span class="delta"><%= format.signed(data.bmiChange) %> vs previous</span>
+<section class="pillars" aria-label="Ringkasan pilar">
+  <a href="/ppg" class="pillar tone-ppg">
+    <%- include('partials/ring', { value: o.ppgAverage, tone: 'ppg', size: 'md', label: 'PPG' }) %>
+    <span class="pillar-name">PPG</span>
+    <span class="pillar-meta"><%= o.ppgs.length %>/3 aktif</span>
+  </a>
+  <a href="/enrollment" class="pillar tone-enroll">
+    <%- include('partials/ring', { value: o.enrollmentAverage, tone: 'enroll', size: 'md', label: 'Enrollment' }) %>
+    <span class="pillar-name">Enroll</span>
+    <span class="pillar-meta"><%= o.enrollCompleted %>/<%= o.enrollTarget || o.enrollments.length %> lunas</span>
+  </a>
+  <a href="/cs" class="pillar tone-cs">
+    <%- include('partials/ring', { value: o.cs.progress, tone: 'cs', size: 'md', label: 'Community Service' }) %>
+    <span class="pillar-name">CS</span>
+    <span class="pillar-meta"><%= format.number(o.cs.total) %>/<%= o.cs.target %> jam</span>
+  </a>
+  <a href="/ls" class="pillar tone-ls">
+    <%- include('partials/ring', { value: o.lsProgress, tone: 'ls', size: 'md', label: 'Leadership Study' }) %>
+    <span class="pillar-name">LS</span>
+    <span class="pillar-meta"><%= o.finishedBooks.length %>/<%= o.lsTarget || '–' %> buku</span>
+  </a>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2><span class="dot tone-ppg"></span>Personal Professional Goals</h2>
+    <a href="/ppg" class="link">Kelola</a>
+  </div>
+  <div class="stack">
+    <% o.ppgs.forEach((ppg, i) => { %>
+      <a href="/ppg/<%= ppg.id %>" class="card goal <%= ppg.achieved ? 'is-achieved' : '' %>">
+        <div class="goal-top">
+          <span class="goal-index">PPG <%= i + 1 %></span>
+          <% if (ppg.achieved) { %><span class="badge badge-success">Tercapai 🎉</span><% } else { %><span class="goal-pct"><%= Math.round(ppg.progress) %>%</span><% } %>
+        </div>
+        <h3 class="goal-title"><%= ppg.title %></h3>
+        <%- include('partials/bar', { value: ppg.progress, tone: 'ppg' }) %>
+        <p class="goal-meta">
+          <% if (ppg.metric_type === 'percent') { %>
+            <%= format.number(ppg.current_value) %>% dari 100%
           <% } else { %>
-            First reading
+            Sekarang <strong><%= format.number(ppg.current_value) %></strong> <%= ppg.unitLabel %> · target <%= format.number(ppg.target_value) %> <%= ppg.unitLabel %>
           <% } %>
         </p>
-      <% } else { %>
-        <p class="metric-value">&mdash;</p>
-        <span class="badge badge-neutral">No readings yet</span>
-        <p class="metric-meta muted small">Log your first measurement to begin.</p>
-      <% } %>
-    </article>
-
-    <article class="card metric-card">
-      <p class="metric-label">Current weight</p>
-      <% if (data.latest) { %>
-        <p class="metric-value"><%= format.formatNumber(data.latest.weightKg, 1) %><span class="unit">kg</span></p>
-        <p class="metric-meta muted small">
-          <% if (data.weightChange !== null) { %>
-            <span class="delta"><%= format.signed(data.weightChange) %> kg vs previous</span>
-          <% } else { %>
-            Baseline reading
-          <% } %>
-        </p>
-      <% } else { %>
-        <p class="metric-value">&mdash;</p>
-        <p class="metric-meta muted small">Not recorded</p>
-      <% } %>
-    </article>
-
-    <article class="card metric-card">
-      <p class="metric-label">30-reading average BMI</p>
-      <p class="metric-value"><%= data.averageBmi ? format.formatBmi(data.averageBmi) : '—' %></p>
-      <p class="metric-meta muted small">
-        <%= data.series.length %> reading<%= data.series.length === 1 ? '' : 's' %> in this window
-      </p>
-    </article>
-
-    <article class="card metric-card">
-      <p class="metric-label">Measurements tracked</p>
-      <p class="metric-value"><%= format.formatNumber(data.totalMeasurements) %></p>
-      <p class="metric-meta muted small">
-        <% if (data.firstMeasurementAt) { %>
-          Since <%= format.formatDate(data.firstMeasurementAt) %>
-        <% } else { %>
-          Nothing logged yet
-        <% } %>
-      </p>
-    </article>
-  </section>
-
-  <div class="dashboard-grid">
-    <section class="card chart-card" aria-labelledby="trend-heading">
-      <div class="card-header">
-        <div>
-          <h2 id="trend-heading">BMI trend</h2>
-          <p class="muted">Latest <%= data.series.length %> measurement<%= data.series.length === 1 ? '' : 's' %>, oldest first</p>
-        </div>
-        <% if (data.latest) { %>
-          <span class="badge badge-<%= data.latest.categoryTone %>"><%= data.latest.categoryLabel %></span>
-        <% } %>
-      </div>
-
-      <% if (chart.hasData) { %>
-        <figure class="chart">
-          <svg
-            viewBox="0 0 <%= chart.width %> <%= chart.height %>"
-            role="img"
-            aria-labelledby="bmi-chart-title bmi-chart-desc"
-            focusable="false"
-          >
-            <title id="bmi-chart-title">BMI trend chart</title>
-            <desc id="bmi-chart-desc">
-              Line chart of BMI from <%= data.series[0].label %> to
-              <%= data.series[data.series.length - 1].label %>, ranging from
-              <%= format.formatBmi(chart.min) %> to <%= format.formatBmi(chart.max) %>.
-            </desc>
-
-            <% chart.yTicks.forEach(function (tick) { %>
-              <line
-                class="chart-grid-line"
-                x1="<%= chart.plot.left %>"
-                y1="<%= tick.y %>"
-                x2="<%= chart.plot.left + chart.plot.width %>"
-                y2="<%= tick.y %>"
-              />
-              <text class="chart-axis-label" x="<%= chart.plot.left - 10 %>" y="<%= tick.y + 4 %>" text-anchor="end">
-                <%= tick.label %>
-              </text>
-            <% }); %>
-
-            <% if (chart.areaPath) { %>
-              <path class="chart-area" d="<%= chart.areaPath %>" />
-            <% } %>
-            <path class="chart-line" d="<%= chart.path %>" />
-
-            <% chart.points.forEach(function (point) { %>
-              <circle class="chart-point" cx="<%= point.x %>" cy="<%= point.y %>" r="4">
-                <title><%= point.label %>: BMI <%= format.formatBmi(point.value) %></title>
-              </circle>
-            <% }); %>
-
-            <% chart.xTicks.forEach(function (tick) { %>
-              <text class="chart-axis-label" x="<%= tick.x %>" y="<%= chart.height - 8 %>" text-anchor="middle">
-                <%= tick.label %>
-              </text>
-            <% }); %>
-          </svg>
-          <figcaption class="muted small">Hover or focus a point to see the date and BMI value.</figcaption>
-        </figure>
-      <% } else { %>
-        <div class="empty-state">
-          <h3>No trend yet</h3>
-          <p>Your chart appears after your first measurement.</p>
-          <a class="button button-small" href="#log-measurement">Log a measurement</a>
-        </div>
-      <% } %>
-    </section>
-
-    <aside class="dashboard-sidebar">
-      <section class="card" id="log-measurement" aria-labelledby="quick-add-heading">
-        <div class="card-header">
-          <div>
-            <h2 id="quick-add-heading">Log measurement</h2>
-            <p class="muted">BMI is calculated automatically.</p>
-          </div>
-        </div>
-
-        <form method="post" action="/measurements" data-validate novalidate>
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <input type="hidden" name="returnTo" value="/dashboard" />
-
-          <div class="field">
-            <label for="quick-weight">Weight (kg)</label>
-            <input
-              id="quick-weight"
-              name="weightKg"
-              type="number"
-              inputmode="decimal"
-              min="20"
-              max="400"
-              step="0.1"
-              required
-              value="<%= values.weightKg || '' %>"
-              <%- errors.weightKg ? 'aria-invalid="true" aria-describedby="quick-weight-error"' : '' %>
-            />
-            <%- include('partials/field-error', { id: 'quick-weight-error', message: errors.weightKg }) %>
-          </div>
-
-          <div class="field">
-            <label for="quick-height">Height (cm)</label>
-            <input
-              id="quick-height"
-              name="heightCm"
-              type="number"
-              inputmode="decimal"
-              min="80"
-              max="260"
-              step="0.1"
-              value="<%= values.heightCm || (currentUser.heightCm || '') %>"
-              <%- errors.heightCm ? 'aria-invalid="true" aria-describedby="quick-height-error"' : '' %>
-            />
-            <%- include('partials/field-error', { id: 'quick-height-error', message: errors.heightCm }) %>
-          </div>
-
-          <div class="field">
-            <label for="quick-date">Measured at <span class="optional">UTC</span></label>
-            <input
-              id="quick-date"
-              name="measuredAt"
-              type="datetime-local"
-              value="<%= values.measuredAt %>"
-              <%- errors.measuredAt ? 'aria-invalid="true" aria-describedby="quick-date-error"' : '' %>
-            />
-            <%- include('partials/field-error', { id: 'quick-date-error', message: errors.measuredAt }) %>
-          </div>
-
-          <button type="submit" class="button button-block" data-loading-text="Saving…">Save measurement</button>
-        </form>
-      </section>
-
-      <section class="card" aria-labelledby="goal-heading">
-        <div class="card-header">
-          <div>
-            <h2 id="goal-heading">Your target</h2>
-            <p class="muted">Healthy range and goal progress.</p>
-          </div>
-        </div>
-
-        <% if (data.healthyRange) { %>
-          <dl class="detail-list">
-            <div>
-              <dt>Healthy weight range</dt>
-              <dd><%= data.healthyRange.minKg %> &ndash; <%= data.healthyRange.maxKg %> kg</dd>
-            </div>
-            <div>
-              <dt>Current status</dt>
-              <dd>
-                <% if (data.rangeProgress && data.rangeProgress.inRange) { %>
-                  Within range
-                <% } else if (data.rangeProgress) { %>
-                  <%= format.formatNumber(data.rangeProgress.distance, 1) %> kg to
-                  <%= data.rangeProgress.direction === 'gain' ? 'gain' : 'lose' %>
-                <% } else { %>
-                  &mdash;
-                <% } %>
-              </dd>
-            </div>
-          </dl>
-        <% } %>
-
-        <% if (currentUser.targetWeightKg && data.latest && data.goal) { %>
-          <div class="goal-progress">
-            <div class="goal-progress-head">
-              <span>Target: <%= format.formatNumber(currentUser.targetWeightKg, 1) %> kg</span>
-              <span class="muted"><%= data.goal.percent %>%</span>
-            </div>
-            <progress
-              class="progress"
-              value="<%= data.goal.percent %>"
-              max="100"
-              aria-label="Progress towards target weight"
-            >
-              <%= data.goal.percent %>%
-            </progress>
-            <p class="muted small">
-              <% if (Math.abs(data.goal.remainingKg) < 0.1) { %>
-                Target weight reached.
-              <% } else { %>
-                <%= Math.abs(data.goal.remainingKg) %> kg to <%= data.goal.remainingKg > 0 ? 'lose' : 'gain' %>.
-              <% } %>
-            </p>
-          </div>
-        <% } else { %>
-          <p class="muted small">
-            Set a target weight in your <a href="/profile">profile</a> to track progress here.
-          </p>
-        <% } %>
-      </section>
-    </aside>
-  </div>
-
-  <section class="card" aria-labelledby="recent-heading">
-    <div class="card-header">
-      <div>
-        <h2 id="recent-heading">Recent measurements</h2>
-        <p class="muted">Your latest eight entries.</p>
-      </div>
-      <a class="button button-ghost button-small" href="/measurements">View all</a>
-    </div>
-
-    <% if (data.recent.length > 0) { %>
-      <div class="table-wrap">
-        <table>
-          <caption class="sr-only">Recent measurements</caption>
-          <thead>
-            <tr>
-              <th scope="col">Measured</th>
-              <th scope="col">Weight</th>
-              <th scope="col">BMI</th>
-              <th scope="col">Category</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% data.recent.forEach(function (item) { %>
-              <tr>
-                <td data-label="Measured"><%= format.formatDateTime(item.measuredAt) %></td>
-                <td data-label="Weight"><%= format.formatWeight(item.weightKg) %></td>
-                <td data-label="BMI"><%= format.formatBmi(item.bmi) %></td>
-                <td data-label="Category">
-                  <span class="badge badge-<%= item.categoryTone %>"><%= item.categoryLabel %></span>
-                </td>
-                <td class="table-actions">
-                  <a href="/measurements/<%= item.id %>/edit">Edit</a>
-                </td>
-              </tr>
-            <% }); %>
-          </tbody>
-        </table>
-      </div>
-    <% } else { %>
-      <div class="empty-state">
-        <h3>No measurements yet</h3>
-        <p>Add your weight and height above to see your BMI and trend.</p>
-      </div>
+      </a>
+    <% }) %>
+    <% if (o.canCreatePpg) { %>
+      <a href="/ppg/baru" class="card card-dashed add-card">
+        <%- include('partials/icon', { name: 'plus' }) %>
+        <span><%= o.ppgs.length === 0 ? 'Buat PPG pertama kamu' : 'Tambah PPG (' + (3 - o.ppgs.length) + ' slot tersisa)' %></span>
+      </a>
     <% } %>
-  </section>
-</div>
+  </div>
+</section>
 
+<section class="section">
+  <div class="section-head">
+    <h2><span class="dot tone-enroll"></span>Enrollment<% if (o.enrollTarget) { %> · <%= o.enrollCompleted %>/<%= o.enrollTarget %><% } %></h2>
+    <a href="/enrollment" class="link">Kelola</a>
+  </div>
+  <% if (o.enrollments.length === 0) { %>
+    <a href="/enrollment" class="card card-dashed add-card"><%- include('partials/icon', { name: 'plus' }) %><span>Tambah enrollment</span></a>
+  <% } else { %>
+    <div class="stack">
+      <% o.enrollments.forEach((e) => { %>
+        <a href="/enrollment" class="card">
+          <div class="goal-top"><h3 class="goal-title"><%= e.title %></h3><span class="goal-pct tone-text-enroll"><%= Math.round(e.progress) %>%</span></div>
+          <ul class="steps-mini">
+            <% e.steps.forEach((s) => { %><li class="<%= s.done ? 'is-done' : '' %>"><%= s.done ? '✓' : '' %> <%= s.label %></li><% }) %>
+            <% if (e.needsBasic) { %><li class="needs">Pilih Basic →</li><% } else if (e.basic_name) { %><li class="is-basic">Basic <%= e.basic_name %></li><% } %>
+          </ul>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<section class="section two-up">
+  <a href="/cs" class="card metric tone-cs">
+    <span class="metric-label"><span class="dot tone-cs"></span>Community Service</span>
+    <span class="metric-value"><%= format.number(o.cs.total) %><small> / <%= o.cs.target %> jam</small></span>
+    <%- include('partials/bar', { value: o.cs.progress, tone: 'cs' }) %>
+    <span class="metric-foot"><%= o.cs.remaining > 0 ? 'Sisa ' + format.number(o.cs.remaining) + ' jam' : 'Target tercapai 🎉' %></span>
+  </a>
+  <a href="/ls" class="card metric tone-ls">
+    <span class="metric-label"><span class="dot tone-ls"></span>Leadership Study</span>
+    <% if (o.book) { %>
+      <span class="metric-value"><%= o.book.pages_read %><small> / <%= o.book.total_pages %> hlm</small></span>
+      <%- include('partials/bar', { value: o.book.progress, tone: 'ls' }) %>
+      <span class="metric-foot truncate"><%= o.book.title %><%= o.lsTarget ? ' · buku ' + (o.finishedBooks.length + 1) + '/' + o.lsTarget : '' %></span>
+    <% } else { %>
+      <span class="metric-value"><%= o.finishedBooks.length %><small> / <%= o.lsTarget || '–' %> buku</small></span>
+      <span class="metric-foot">Mulai buku baru →</span>
+    <% } %>
+  </a>
+</section>
+
+<section class="tip card">
+  <%- include('partials/icon', { name: 'sparkle' }) %>
+  <p>Tekan tombol <strong>Update</strong> lalu ketik atau ucapkan, misalnya <em>“berat badan saya sekarang 74”</em> atau <em>“buku sudah saya baca 18 halaman”</em>.</p>
+</section>
 <%- include('partials/footer') %>

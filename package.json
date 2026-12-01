@@ -1,8 +1,8 @@
 {
-  "name": "bni-monitoring",
+  "name": "tiga-pilar-lp",
   "version": "1.0.0",
   "private": true,
-  "description": "BMI (Body Mass Index) health monitoring platform built with Node.js, Express, MySQL and EJS.",
+  "description": "3 Pilar LP \u2014 pantau PPG, Enrollment, Community Service dan Leadership Study (Node.js, Express, MySQL, EJS, OpenAI).",
   "main": "src/server.js",
   "engines": {
     "node": ">=20.0.0"
@@ -13,7 +13,6 @@
     "migrate": "node scripts/migrate.js",
     "migrate:status": "node scripts/migrate.js --status",
     "seed": "node scripts/seed.js",
-    "create-admin": "node scripts/create-admin.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -23,10 +22,11 @@
     "test:coverage": "vitest run --coverage",
     "healthcheck": "node scripts/healthcheck.js",
     "db:backup": "bash scripts/backup.sh",
-    "db:restore": "bash scripts/restore.sh"
+    "db:restore": "bash scripts/restore.sh",
+    "lp": "node scripts/lp.js",
+    "dev:cert": "bash scripts/dev-cert.sh"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
     "compression": "^1.7.5",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",

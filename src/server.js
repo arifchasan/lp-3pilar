@@ -1,6 +1,8 @@
 'use strict';
 
+const fs = require('fs');
 const http = require('http');
+const https = require('https');
 const env = require('./config/env');
 const database = require('./config/database');
 const { logger } = require('./utils/logger');
@@ -36,6 +38,28 @@ async function start() {
     });
   });
 
+  // Optional HTTPS listener so phones on the LAN get a secure context (microphone).
+  let httpsServer = null;
+  if (env.https) {
+    try {
+      httpsServer = https.createServer(
+        { key: fs.readFileSync(env.https.keyFile), cert: fs.readFileSync(env.https.certFile) },
+        app,
+      );
+      await new Promise((resolve, reject) => {
+        httpsServer.once('error', reject);
+        httpsServer.listen(env.https.port, env.app.host, () => {
+          httpsServer.off('error', reject);
+          resolve();
+        });
+      });
+      logger.info('HTTPS server listening', { port: env.https.port });
+    } catch (error) {
+      httpsServer = null;
+      logger.error('HTTPS server could not start', { error: error.message });
+    }
+  }
+
   logger.info('HTTP server listening', {
     url: env.app.url,
     host: env.app.host,
@@ -64,7 +88,10 @@ async function start() {
     forceExit.unref();
 
     try {
-      await new Promise((resolve) => server.close(resolve));
+      await Promise.all([
+        new Promise((resolve) => server.close(resolve)),
+        httpsServer ? new Promise((resolve) => httpsServer.close(resolve)) : Promise.resolve(),
+      ]);
       server.closeIdleConnections?.();
       sessionStore.close();
       await database.close();

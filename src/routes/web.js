@@ -2,58 +2,76 @@
 
 const express = require('express');
 const authController = require('../controllers/authController');
-const dashboardController = require('../controllers/dashboardController');
-const measurementController = require('../controllers/measurementController');
-const profileController = require('../controllers/profileController');
-const adminController = require('../controllers/adminController');
-const { requireAuth, requireGuest, requireAdmin } = require('../middlewares/auth');
+const page = require('../controllers/pageController');
+const onboarding = require('../controllers/onboardingController');
+const {
+  requireAuth,
+  requireGuest,
+  requireGroup,
+  requireOnboarded,
+} = require('../middlewares/auth');
 const { authLimiter, writeLimiter } = require('../middlewares/rateLimiters');
 
 const router = express.Router();
 
-router.get('/', (req, res) => {
-  res.redirect(req.user ? '/dashboard' : '/login');
-});
+// Masuk cukup dengan email; peserta baru mengisi nama di langkah kedua.
+router.get('/masuk', requireGuest, authController.showEmail);
+router.post('/masuk', authLimiter, requireGuest, authController.submitEmail);
+router.get('/masuk/nama', requireGuest, authController.showName);
+router.post('/masuk/nama', authLimiter, requireGuest, authController.submitName);
+router.post('/keluar', requireAuth, authController.logout);
 
-// Authentication
-router.get('/login', requireGuest, authController.showLogin);
-router.post('/login', authLimiter, requireGuest, authController.login);
-router.get('/register', requireGuest, authController.showRegister);
-router.post('/register', authLimiter, requireGuest, authController.register);
-router.post('/logout', requireAuth, authController.logout);
-
-// Dashboard
-router.get('/dashboard', requireAuth, dashboardController.index);
-
-// Measurements
-router.get('/measurements', requireAuth, measurementController.index);
-router.get('/measurements/export', requireAuth, measurementController.exportCsv);
-router.post('/measurements', requireAuth, writeLimiter, measurementController.create);
-router.get('/measurements/:id/edit', requireAuth, measurementController.showEdit);
-router.post('/measurements/:id', requireAuth, writeLimiter, measurementController.update);
-router.post('/measurements/:id/delete', requireAuth, writeLimiter, measurementController.destroy);
-
-// Profile
-router.get('/profile', requireAuth, profileController.show);
-router.post('/profile', requireAuth, writeLimiter, profileController.update);
-router.post('/profile/password', authLimiter, requireAuth, profileController.changePassword);
-
-// Administration
-router.get('/admin', requireAuth, requireAdmin, adminController.index);
-router.get('/admin/users', requireAuth, requireAdmin, adminController.users);
-router.post(
-  '/admin/users/:id/status',
-  requireAuth,
-  requireAdmin,
-  writeLimiter,
-  adminController.updateStatus,
+// Everything below needs a signed-in participant (unknown /api paths fall through to a JSON 404).
+router.use((req, res, next) =>
+  req.originalUrl.startsWith('/api/') ? next() : requireAuth(req, res, next),
 );
-router.post(
-  '/admin/users/:id/role',
-  requireAuth,
-  requireAdmin,
-  writeLimiter,
-  adminController.updateRole,
+
+// Peserta lama yang belum punya LP/SG wajib melengkapinya dulu.
+router.get('/lengkapi', authController.showSetup);
+router.post('/lengkapi', writeLimiter, authController.submitSetup);
+router.use((req, res, next) =>
+  req.originalUrl.startsWith('/api/') ? next() : requireGroup(req, res, next),
 );
+
+// Wizard pertama kali: PPG 1-3, target enroll, target buku LS.
+router.get('/mulai', onboarding.show);
+router.post('/mulai', writeLimiter, onboarding.submit);
+router.use((req, res, next) =>
+  req.originalUrl.startsWith('/api/') ? next() : requireOnboarded(req, res, next),
+);
+
+router.get('/', page.dashboard);
+router.get('/peringkat', page.ranking);
+
+router.get('/ppg', page.ppgIndex);
+router.get('/ppg/baru', page.ppgNew);
+router.post('/ppg', writeLimiter, page.ppgCreate);
+router.get('/ppg/:id', page.ppgShow);
+router.post('/ppg/:id', writeLimiter, page.ppgUpdate);
+router.post('/ppg/:id/progress', writeLimiter, page.ppgProgress);
+router.post('/ppg/:id/selesai', writeLimiter, page.ppgComplete);
+router.post('/ppg/:id/hapus', writeLimiter, page.ppgDelete);
+
+router.get('/enrollment', page.enrollmentIndex);
+router.post('/enrollment', writeLimiter, page.enrollmentCreate);
+router.post('/enrollment/target', writeLimiter, page.enrollmentTarget);
+router.post('/enrollment/:id/step', writeLimiter, page.enrollmentStep);
+router.post('/enrollment/:id/basic', writeLimiter, page.enrollmentBasic);
+router.post('/enrollment/:id/hapus', writeLimiter, page.enrollmentDelete);
+
+router.get('/cs', page.csIndex);
+router.post('/cs', writeLimiter, page.csCreate);
+router.post('/cs/:id/hapus', writeLimiter, page.csDelete);
+
+router.get('/ls', page.lsIndex);
+router.post('/ls', writeLimiter, page.lsCreate);
+router.post('/ls/target', writeLimiter, page.lsTarget);
+router.post('/ls/:id', writeLimiter, page.lsUpdate);
+router.post('/ls/:id/progress', writeLimiter, page.lsProgress);
+router.post('/ls/:id/hapus', writeLimiter, page.lsDelete);
+
+router.get('/profil', page.profile);
+router.post('/profil', writeLimiter, page.profileUpdate);
+router.post('/profil/grup', writeLimiter, page.profileGroup);
 
 module.exports = router;

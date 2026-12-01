@@ -12,7 +12,7 @@ function liveness(req, res) {
   noStore(res);
   res.status(200).json({
     status: 'ok',
-    service: 'bni-monitoring',
+    service: 'tiga-pilar',
     version: env.version,
     environment: env.nodeEnv,
     uptimeSeconds: Math.round(process.uptime()),

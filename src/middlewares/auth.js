@@ -2,23 +2,39 @@
 
 const env = require('../config/env');
 const userRepository = require('../repositories/userRepository');
-const { toPublicUser } = require('../models/user');
+const format = require('../utils/format');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { generateToken } = require('../utils/csrf');
-const { safeRedirect } = require('../utils/url');
 
 function isApiRequest(req) {
   return req.originalUrl.startsWith('/api/');
 }
 
-/** Loads the authenticated user on every request, honouring deactivation. */
+function toPublicUser(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    firstName: format.firstName(row.name),
+    initials: format.initials(row.name),
+    lpId: row.lp_id,
+    sgId: row.sg_id,
+    lpCode: row.lp_code,
+    sgName: row.sg_name,
+    enrollTarget: row.enroll_target,
+    lsTargetBooks: row.ls_target_books,
+    onboarded: Boolean(row.onboarded_at),
+  };
+}
+
+/** Loads the signed-in participant on every request. */
 const loadUser = asyncHandler(async (req, res, next) => {
   res.locals.currentUser = null;
   if (!req.session?.userId) return next();
 
   const row = await userRepository.findById(req.session.userId);
-  if (!row || !row.is_active) {
+  if (!row) {
     return req.session.destroy(() => {
       res.clearCookie(env.session.cookieName);
       next();
@@ -32,21 +48,24 @@ const loadUser = asyncHandler(async (req, res, next) => {
 
 function requireAuth(req, res, next) {
   if (req.user) return next();
-  if (isApiRequest(req)) return next(ApiError.unauthorized());
-  const target = safeRedirect(req.originalUrl) || '/dashboard';
-  return res.redirect(`/login?next=${encodeURIComponent(target)}`);
+  if (isApiRequest(req)) return next(ApiError.unauthorized('Silakan masuk terlebih dahulu'));
+  return res.redirect('/masuk');
+}
+
+/** Participants must belong to an LP + SG before using the app. */
+function requireGroup(req, res, next) {
+  if (!req.user || req.user.sgId) return next();
+  return res.redirect('/lengkapi');
+}
+
+/** First-time participants must finish the onboarding wizard. */
+function requireOnboarded(req, res, next) {
+  if (!req.user || req.user.onboarded) return next();
+  return res.redirect('/mulai');
 }
 
 function requireGuest(req, res, next) {
-  if (req.user) return res.redirect(safeRedirect(req.query.next) || '/dashboard');
-  return next();
-}
-
-function requireAdmin(req, res, next) {
-  if (!req.user) return requireAuth(req, res, next);
-  if (req.user.role !== 'admin') {
-    return next(ApiError.forbidden('Administrator access is required for this page'));
-  }
+  if (req.user) return res.redirect('/');
   return next();
 }
 
@@ -62,7 +81,7 @@ function saveSession(req) {
   });
 }
 
-/** Rotates the session id on privilege changes and stores the authenticated user. */
+/** Rotates the session id and stores the participant. */
 async function establishSession(req, user) {
   await regenerateSession(req);
   req.session.userId = user.id;
@@ -83,8 +102,11 @@ module.exports = {
   loadUser,
   requireAuth,
   requireGuest,
-  requireAdmin,
+  requireGroup,
+  requireOnboarded,
   establishSession,
   destroySession,
+  saveSession,
   isApiRequest,
+  toPublicUser,
 };

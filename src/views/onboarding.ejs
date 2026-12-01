@@ -1,0 +1,69 @@
+<%- include('partials/head') %>
+<% const step = state.step; const n = state.index + 1; %>
+<section class="wizard">
+  <div class="wizard-progress" aria-label="Langkah <%= n %> dari <%= state.total %>">
+    <% for (let i = 0; i < state.total; i++) { %>
+      <span class="<%= i < state.index ? 'is-done' : i === state.index ? 'is-current' : '' %>"></span>
+    <% } %>
+  </div>
+  <p class="eyebrow">Langkah <%= n %> dari <%= state.total %></p>
+
+  <% if (step.startsWith('ppg')) { %>
+    <% const k = Number(step.slice(3)); %>
+    <h1 class="wizard-title"><span class="tone-text-ppg">PPG <%= k %></span> kamu</h1>
+    <p class="wizard-lead">
+      <% if (k === 1) { %>Personal Professional Goals adalah 3 target pribadi/profesional selama program. Mulai dari yang pertama.<% } else { %>Bagus! Sekarang PPG ke-<%= k %> dari 3.<% } %>
+    </p>
+    <form method="post" action="/mulai" class="card form" data-ppg-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="step" value="<%= step %>" />
+      <%- include('ppg/fields', { values, metricTypes }) %>
+      <button type="submit" class="button button-block button-lg">Lanjut <%- include('partials/icon', { name: 'arrow' }) %></button>
+    </form>
+
+  <% } else if (step === 'enroll') { %>
+    <h1 class="wizard-title"><span class="tone-text-enroll">Target Enroll</span></h1>
+    <p class="wizard-lead">Berapa orang yang kamu targetkan untuk di-enroll? Setiap enrollment dihitung selesai jika Form, DP, PR dan Pelunasan sudah lengkap.</p>
+    <form method="post" action="/mulai" class="card form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="step" value="enroll" />
+      <label class="field">
+        <span class="field-label">Target enroll</span>
+        <div class="input-unit">
+          <input type="number" inputmode="numeric" min="1" max="100" name="enroll_target" value="<%= values.enroll_target || '' %>" placeholder="1" required autofocus />
+          <span>orang</span>
+        </div>
+      </label>
+      <button type="submit" class="button button-block button-lg">Lanjut <%- include('partials/icon', { name: 'arrow' }) %></button>
+    </form>
+
+  <% } else { %>
+    <h1 class="wizard-title"><span class="tone-text-ls">Leadership Study</span></h1>
+    <p class="wizard-lead">Berapa buku yang akan kamu baca selama program? Kamu juga bisa langsung mengisi buku pertama.</p>
+    <form method="post" action="/mulai" class="card form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="step" value="ls" />
+      <label class="field">
+        <span class="field-label">Target jumlah buku</span>
+        <div class="input-unit">
+          <input type="number" inputmode="numeric" min="1" max="100" name="ls_target_books" value="<%= values.ls_target_books || '' %>" placeholder="3" required autofocus />
+          <span>buku</span>
+        </div>
+      </label>
+      <% if (!state.hasActiveBook) { %>
+        <fieldset class="field optional-group">
+          <legend class="field-label">Buku pertama <small class="muted">(opsional)</small></legend>
+          <input type="text" name="title" maxlength="200" value="<%= values.title || '' %>" placeholder="Judul buku" />
+          <div class="input-unit"><input type="number" inputmode="numeric" min="1" name="total_pages" value="<%= values.total_pages || '' %>" placeholder="Total halaman" /><span>hlm</span></div>
+        </fieldset>
+      <% } %>
+      <button type="submit" class="button button-block button-lg">Selesai 🎉</button>
+    </form>
+  <% } %>
+
+  <form method="post" action="/keluar" class="wizard-exit">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <button type="submit" class="link-button">Keluar, lanjutkan nanti</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

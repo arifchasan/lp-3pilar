@@ -1,78 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>
-      <%= typeof pageTitle !== 'undefined' && pageTitle
-        ? pageTitle
-        : typeof title !== 'undefined' && title
-          ? title
-          : app.name %> &middot; <%= app.name %>
-    </title>
-    <meta
-      name="description"
-      content="Private BMI and body measurement tracking with trends, goals and clinical weight categories."
-    />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title><%= pageTitle ? pageTitle + ' · ' : '' %><%= app.name %></title>
+    <meta name="description" content="Pantau progres 3 Pilar LP: PPG, Enrollment, Community Service dan Leadership Study." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12141a" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="csrf-token" content="<%= csrfToken %>" />
     <link rel="icon" href="/static/images/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/css/styles.css" />
-    <script src="/static/js/app.js" defer></script>
+    <link rel="stylesheet" href="/static/css/styles.css?v=<%= app.version %>" />
+    <script src="/static/js/app.js?v=<%= app.version %>" defer></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to main content</a>
-
-    <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href="<%= currentUser ? '/dashboard' : '/login' %>">
-          <img src="/static/images/mark.svg" alt="" width="34" height="34" />
-          <span class="brand-text"><%= app.name %></span>
+  <body class="<%= bodyClass %>">
+    <% if (currentUser && !['is-auth', 'is-wizard'].includes(bodyClass)) { %>
+      <header class="topbar">
+        <a class="brand" href="/">
+          <img src="/static/images/mark.svg" alt="" width="28" height="28" />
+          <span><%= app.name %></span>
         </a>
-
-        <nav aria-label="Main navigation">
-          <ul class="nav-list">
-            <% if (currentUser) { %>
-              <li>
-                <a href="/dashboard" <%- currentPath.startsWith('/dashboard') ? 'aria-current="page"' : '' %>>Dashboard</a>
-              </li>
-              <li>
-                <a href="/measurements" <%- currentPath.startsWith('/measurements') ? 'aria-current="page"' : '' %>>Measurements</a>
-              </li>
-              <li>
-                <a href="/profile" <%- currentPath.startsWith('/profile') ? 'aria-current="page"' : '' %>>Profile</a>
-              </li>
-              <% if (currentUser.role === 'admin') { %>
-                <li>
-                  <a href="/admin" <%- currentPath.startsWith('/admin') ? 'aria-current="page"' : '' %>>Admin</a>
-                </li>
-              <% } %>
-              <li class="nav-user">
-                <span class="user-chip" title="<%= currentUser.email %>">
-                  <span class="user-initials" aria-hidden="true"><%= currentUser.initials %></span>
-                  <span class="user-name"><%= currentUser.name %></span>
-                </span>
-              </li>
-              <li>
-                <form method="post" action="/logout" class="inline-form">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                  <button type="submit" class="link-button">Sign out</button>
-                </form>
-              </li>
-            <% } else { %>
-              <li>
-                <a href="/login" <%- currentPath === '/login' ? 'aria-current="page"' : '' %>>Sign in</a>
-              </li>
-              <li>
-                <a class="button button-small" href="/register">Create account</a>
-              </li>
-            <% } %>
-          </ul>
-        </nav>
-      </div>
-    </header>
-
-    <main id="main" class="site-main">
-      <div class="container flash-region">
-        <%- include('flash') %>
-      </div>
+        <a class="avatar" href="/profil" aria-label="Profil <%= currentUser.name %>"><%= currentUser.initials %></a>
+      </header>
+    <% } %>
+    <div class="toast-region"><%- include('flash') %></div>
+    <main id="main" class="shell">

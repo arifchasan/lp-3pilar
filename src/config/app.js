@@ -51,6 +51,21 @@ function createApp() {
         : false,
     }),
   );
+  if (env.https) {
+    // Phones on the LAN open http://<ip>:3000, where browsers block the microphone.
+    // Send them to the HTTPS listener instead (localhost keeps working over HTTP).
+    app.use((req, res, next) => {
+      const local = ['localhost', '127.0.0.1', '::1'].includes(req.hostname);
+      if (req.secure || local || !['GET', 'HEAD'].includes(req.method)) return next();
+      if (req.path.startsWith('/health')) return next();
+      return res.redirect(302, `https://${req.hostname}:${env.https.port}${req.originalUrl}`);
+    });
+  }
+  app.use((req, res, next) => {
+    // Microphone is needed for voice input on our own origin only.
+    res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
+    next();
+  });
   app.use(compression());
   app.use(requestContext);
 

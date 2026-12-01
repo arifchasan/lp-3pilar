@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="BMI Monitoring">
-  <rect width="48" height="48" rx="12" fill="#0f766e" />
-  <path d="M10 29h7l4-12 5 18 4-9h8" fill="none" stroke="#ecfeff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="36" cy="26" r="2.4" fill="#99f6e4" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1d2440"/><path d="M14 20 32 11l18 9z" fill="#f2c14e"/><rect x="16" y="24" width="7" height="24" rx="2" fill="#7c83ff"/><rect x="28.5" y="24" width="7" height="24" rx="2" fill="#2fbf8f"/><rect x="41" y="24" width="7" height="24" rx="2" fill="#ff7a59"/><rect x="13" y="50" width="38" height="4" rx="2" fill="#f2c14e"/></svg>

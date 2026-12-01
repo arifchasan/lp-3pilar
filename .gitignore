@@ -39,3 +39,6 @@ pm2-*.log
 dist/
 build/
 tmp/
+
+# Local dev HTTPS certificates
+certs/

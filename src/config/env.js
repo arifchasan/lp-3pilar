@@ -96,10 +96,10 @@ const isTest = nodeEnv === 'test';
 
 const appPort = readInt('APP_PORT', { fallback: 3000, min: 1, max: 65535 });
 const appHost = readString('APP_HOST', { fallback: '0.0.0.0' });
-const appName = readString('APP_NAME', { fallback: 'BMI Monitoring' });
+const appName = readString('APP_NAME', { fallback: '3 Pilar LP' });
 const appUrl = readString('APP_URL', { fallback: `http://localhost:${appPort}`, max: 2048 });
 
-const dbName = readString('DB_NAME', { required: true, fallback: 'bnimonitoring', max: 64 });
+const dbName = readString('DB_NAME', { required: true, fallback: 'tigapilar', max: 64 });
 const dbUser = readString('DB_USER', { required: true, fallback: 'root', max: 64 });
 const dbPassword = readString('DB_PASSWORD', { fallback: '', max: 512 });
 const dbHost = readString('DB_HOST', { fallback: '127.0.0.1' });
@@ -111,11 +111,10 @@ const sessionSecret = readString('SESSION_SECRET', {
   min: isProduction ? 32 : 16,
   max: 512,
 });
-const sessionTtlHours = readInt('SESSION_TTL_HOURS', { fallback: 24, min: 1, max: 24 * 30 });
-const cookieName = readString('SESSION_COOKIE_NAME', { fallback: 'bni.sid', max: 64 });
+const sessionTtlHours = readInt('SESSION_TTL_HOURS', { fallback: 24 * 30, min: 1, max: 24 * 90 });
+const cookieName = readString('SESSION_COOKIE_NAME', { fallback: 'pilar.sid', max: 64 });
 const cookieSecure = readBool('COOKIE_SECURE', { fallback: isProduction });
 
-const bcryptRounds = readInt('BCRYPT_ROUNDS', { fallback: 12, min: 8, max: 15 });
 const rateLimitAuthMax = readInt('RATE_LIMIT_AUTH_MAX', { fallback: 10, min: 1, max: 100000 });
 const rateLimitApiMax = readInt('RATE_LIMIT_API_MAX', { fallback: 300, min: 1, max: 100000 });
 const rateLimitWindowMinutes = readInt('RATE_LIMIT_WINDOW_MINUTES', {
@@ -123,6 +122,24 @@ const rateLimitWindowMinutes = readInt('RATE_LIMIT_WINDOW_MINUTES', {
   min: 1,
   max: 1440,
 });
+
+const openaiApiKey = readString('OPENAI_API_KEY', { fallback: '', max: 512 });
+const openaiModel = readString('OPENAI_MODEL', { fallback: 'gpt-4o-mini', max: 100 });
+const openaiTranscribeModel = readString('OPENAI_TRANSCRIBE_MODEL', {
+  fallback: 'whisper-1',
+  max: 100,
+});
+const openaiBaseUrl = readString('OPENAI_BASE_URL', {
+  fallback: 'https://api.openai.com/v1',
+  max: 512,
+});
+const openaiTimeoutMs = readInt('OPENAI_TIMEOUT_MS', { fallback: 20000, min: 1000, max: 120000 });
+// Optional HTTPS listener (needed for microphone access from phones on the LAN).
+const httpsPort = readInt('HTTPS_PORT', { fallback: undefined, min: 1, max: 65535 });
+const httpsKeyFile = readString('HTTPS_KEY_FILE', { fallback: undefined, max: 1024 });
+const httpsCertFile = readString('HTTPS_CERT_FILE', { fallback: undefined, max: 1024 });
+
+const csTargetHours = readInt('CS_TARGET_HOURS', { fallback: 13, min: 1, max: 1000 });
 
 const logLevel = readEnum('LOG_LEVEL', ['error', 'warn', 'info', 'http', 'debug'], 'info');
 const logDir = readString('LOG_DIR', { fallback: './logs', max: 512 });
@@ -153,7 +170,7 @@ let appOrigin = appUrl.replace(/\/$/, '');
 try {
   appOrigin = new URL(appUrl).origin;
 } catch {
-  errors.push('APP_URL must be a valid absolute URL (e.g. https://bmi.example.com)');
+  errors.push('APP_URL must be a valid absolute URL (e.g. https://3pilar.example.com)');
 }
 
 if (errors.length > 0) {
@@ -179,6 +196,14 @@ module.exports = Object.freeze({
   http: {
     trustProxy: readTrustProxy(),
   },
+  https:
+    httpsPort && httpsKeyFile && httpsCertFile
+      ? {
+          port: httpsPort,
+          keyFile: path.resolve(__dirname, '../../', httpsKeyFile),
+          certFile: path.resolve(__dirname, '../../', httpsCertFile),
+        }
+      : null,
   db: {
     host: dbHost,
     port: dbPort,
@@ -196,12 +221,23 @@ module.exports = Object.freeze({
     secure: cookieSecure,
   },
   security: {
-    bcryptRounds,
     rateLimit: {
       windowMs: rateLimitWindowMinutes * 60 * 1000,
       authMax: rateLimitAuthMax,
       apiMax: rateLimitApiMax,
     },
+  },
+  openai: {
+    apiKey: openaiApiKey,
+    model: openaiModel,
+    transcribeModel: openaiTranscribeModel,
+    baseUrl: openaiBaseUrl.replace(/\/$/, ''),
+    timeoutMs: openaiTimeoutMs,
+    enabled: Boolean(openaiApiKey),
+  },
+  program: {
+    csTargetHours,
+    maxActivePpg: 3,
   },
   logging: {
     level: logLevel,
@@ -209,10 +245,7 @@ module.exports = Object.freeze({
     toConsole: logToConsole,
   },
   seed: {
-    adminName: process.env.SEED_ADMIN_NAME || 'System Administrator',
-    adminEmail: (process.env.SEED_ADMIN_EMAIL || 'admin@example.com').toLowerCase(),
-    adminPassword: process.env.SEED_ADMIN_PASSWORD || 'Admin123!ChangeMe',
     demoEmail: (process.env.SEED_DEMO_EMAIL || 'demo@example.com').toLowerCase(),
-    demoPassword: process.env.SEED_DEMO_PASSWORD || 'Demo123!ChangeMe',
+    demoName: process.env.SEED_DEMO_NAME || 'Peserta Demo',
   },
 });

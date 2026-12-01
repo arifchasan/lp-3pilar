@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<section class="auth">
+  <p class="eyebrow">Satu langkah lagi</p>
+  <h1 class="auth-title">LP &amp; SG kamu</h1>
+  <p class="auth-lead">Pilih angkatan LP dan Small Group kamu agar progresmu masuk ke peringkat.</p>
+  <form method="post" action="/lengkapi" class="auth-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <%- include('../partials/group-fields', { lps, selectedLp: values.lp_id, selectedSg: values.sg_id }) %>
+    <% if (formError) { %><p class="field-error" role="alert"><%= formError %></p><% } %>
+    <button type="submit" class="button button-block button-lg">Simpan <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+</section>
+<%- include('../partials/footer') %>

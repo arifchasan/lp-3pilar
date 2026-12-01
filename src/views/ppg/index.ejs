@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <p class="eyebrow tone-text-ppg">Pilar 1</p>
+  <h1>Personal Professional Goals</h1>
+  <p class="muted">Maksimal 3 PPG aktif. PPG yang sudah 100% bisa diselesaikan untuk membuka slot PPG baru.</p>
+</header>
+
+<div class="stack">
+  <% ppgs.forEach((ppg, i) => { %>
+    <article class="card goal <%= ppg.achieved ? 'is-achieved' : '' %>">
+      <div class="goal-row">
+        <%- include('../partials/ring', { value: ppg.progress, tone: 'ppg', size: 'md', label: ppg.title }) %>
+        <div class="goal-body">
+          <span class="goal-index">PPG <%= i + 1 %> · <%= ppg.typeLabel %></span>
+          <h2 class="goal-title"><a href="/ppg/<%= ppg.id %>"><%= ppg.title %></a></h2>
+          <p class="goal-meta">
+            <% if (ppg.metric_type === 'percent') { %>
+              <%= format.number(ppg.current_value) %>% dari 100%
+            <% } else { %>
+              <%= format.number(ppg.start_value) %> → <strong><%= format.number(ppg.current_value) %></strong> → <%= format.number(ppg.target_value) %> <%= ppg.unitLabel %>
+            <% } %>
+          </p>
+        </div>
+      </div>
+
+      <% if (ppg.achieved) { %>
+        <div class="achieved-box">
+          <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai! Selesaikan PPG ini untuk membuat PPG baru.</p>
+          <form method="post" action="/ppg/<%= ppg.id %>/selesai">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="button button-block" type="submit">Selesai &amp; buat PPG baru</button>
+          </form>
+        </div>
+      <% } %>
+
+      <form method="post" action="/ppg/<%= ppg.id %>/progress" class="quick-update">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="_back" value="/ppg" />
+        <label class="sr-only" for="ppg-value-<%= ppg.id %>">Nilai terbaru</label>
+        <div class="input-unit">
+          <input id="ppg-value-<%= ppg.id %>" type="text" inputmode="decimal" name="value" placeholder="Nilai terbaru" required />
+          <span><%= ppg.unitLabel %></span>
+        </div>
+        <button class="button" type="submit">Update</button>
+      </form>
+    </article>
+  <% }) %>
+
+  <% if (canCreate) { %>
+    <a href="/ppg/baru" class="card card-dashed add-card">
+      <%- include('../partials/icon', { name: 'plus' }) %>
+      <span>Tambah PPG · <%= 3 - ppgs.length %> slot tersisa</span>
+    </a>
+  <% } %>
+</div>
+
+<% if (archived.length) { %>
+  <section class="section">
+    <div class="section-head"><h2>PPG yang sudah selesai</h2></div>
+    <ul class="list">
+      <% archived.forEach((ppg) => { %>
+        <li class="list-item">
+          <span class="list-icon tone-ppg"><%- include('../partials/icon', { name: 'trophy' }) %></span>
+          <span class="list-main"><a href="/ppg/<%= ppg.id %>"><%= ppg.title %></a><small class="muted">Selesai <%= format.date(ppg.archived_at) %></small></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+<%- include('../partials/footer') %>

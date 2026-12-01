@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <a href="/ppg" class="back">← PPG</a>
+  <p class="eyebrow tone-text-ppg"><%= ppg.typeLabel %><%= ppg.archived_at ? ' · Selesai' : '' %></p>
+  <h1><%= ppg.title %></h1>
+</header>
+
+<section class="card hero tone-ppg">
+  <%- include('../partials/ring', { value: ppg.progress, tone: 'ppg', size: 'lg', label: ppg.title }) %>
+  <dl class="hero-stats">
+    <div><dt>Awal</dt><dd><%= format.number(ppg.start_value) %> <small><%= ppg.unitLabel %></small></dd></div>
+    <div><dt>Sekarang</dt><dd><strong><%= format.number(ppg.current_value) %></strong> <small><%= ppg.unitLabel %></small></dd></div>
+    <div><dt>Target</dt><dd><%= format.number(ppg.target_value) %> <small><%= ppg.unitLabel %></small></dd></div>
+  </dl>
+</section>
+
+<% if (!ppg.archived_at) { %>
+  <% if (ppg.achieved) { %>
+    <form method="post" action="/ppg/<%= ppg.id %>/selesai" class="achieved-box card">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai 100%! Selesaikan untuk membuat PPG baru.</p>
+      <button class="button button-block" type="submit">Selesai &amp; buat PPG baru</button>
+    </form>
+  <% } %>
+
+  <form method="post" action="/ppg/<%= ppg.id %>/progress" class="card form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_back" value="/ppg/<%= ppg.id %>" />
+    <h2 class="card-title">Update mingguan</h2>
+    <label class="field">
+      <span class="field-label"><%= ppg.metric_type === 'percent' ? 'Persentase saat ini' : 'Nilai saat ini' %></span>
+      <div class="input-unit">
+        <input type="text" inputmode="decimal" name="value" placeholder="<%= format.number(ppg.current_value) %>" required />
+        <span><%= ppg.unitLabel %></span>
+      </div>
+    </label>
+    <label class="field">
+      <span class="field-label">Catatan <small class="muted">(opsional)</small></span>
+      <input type="text" name="note" maxlength="500" placeholder="Apa yang kamu lakukan minggu ini?" />
+    </label>
+    <button class="button button-block" type="submit">Simpan progres</button>
+  </form>
+<% } %>
+
+<section class="section">
+  <div class="section-head"><h2>Riwayat</h2></div>
+  <% if (history.length === 0) { %>
+    <p class="empty">Belum ada update.</p>
+  <% } else { %>
+    <ol class="timeline">
+      <% history.forEach((h) => { %>
+        <li>
+          <span class="timeline-value"><%= format.number(h.value) %> <%= ppg.unitLabel %></span>
+          <span class="timeline-meta"><%= format.dateTime(h.created_at) %><%= h.source === 'ai' ? ' · via asisten' : '' %></span>
+          <% if (h.note) { %><span class="timeline-note"><%= h.note %></span><% } %>
+        </li>
+      <% }) %>
+    </ol>
+  <% } %>
+</section>
+
+<% if (!ppg.archived_at) { %>
+  <details class="card disclosure">
+    <summary>Ubah detail PPG</summary>
+    <form method="post" action="/ppg/<%= ppg.id %>" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="_back" value="/ppg/<%= ppg.id %>" />
+      <label class="field"><span class="field-label">Judul</span><input type="text" name="title" maxlength="160" value="<%= ppg.title %>" required /></label>
+      <% if (ppg.metric_type !== 'percent') { %>
+        <div class="field-row">
+          <label class="field"><span class="field-label">Target</span><input type="text" inputmode="decimal" name="target_value" value="<%= ppg.target_value %>" required /></label>
+          <label class="field"><span class="field-label">Satuan</span><input type="text" name="unit" maxlength="30" value="<%= ppg.unit || '' %>" /></label>
+        </div>
+      <% } %>
+      <button class="button button-ghost button-block" type="submit">Simpan perubahan</button>
+    </form>
+  </details>
+<% } %>
+
+<form method="post" action="/ppg/<%= ppg.id %>/hapus" class="danger-zone" data-confirm="Hapus PPG &quot;<%= ppg.title %>&quot; beserta riwayatnya?">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <button class="button button-text-danger" type="submit"><%- include('../partials/icon', { name: 'trash' }) %> Hapus PPG</button>
+</form>
+<%- include('../partials/footer') %>

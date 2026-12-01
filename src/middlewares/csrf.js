@@ -30,7 +30,7 @@ function csrfProtection(req, res, next) {
     return next(
       new ApiError(
         403,
-        'Your session token is invalid or expired. Refresh the page and try again.',
+        'Sesi kamu kedaluwarsa. Muat ulang halaman lalu coba lagi.',
         'CSRF_INVALID',
       ),
     );

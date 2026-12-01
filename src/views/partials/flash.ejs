@@ -1,11 +1,6 @@
 <% if (typeof flash !== 'undefined' && flash) { %>
-  <div
-    class="alert alert-<%= flash.type %>"
-    role="<%= flash.type === 'danger' || flash.type === 'warning' ? 'alert' : 'status' %>"
-  >
+  <div class="toast toast-<%= flash.type %>" role="<%= flash.type === 'danger' || flash.type === 'warning' ? 'alert' : 'status' %>" data-toast>
     <p><%= flash.message %></p>
-    <button type="button" class="alert-dismiss" data-dismiss-alert aria-label="Dismiss message">
-      <span aria-hidden="true">&times;</span>
-    </button>
+    <button type="button" class="toast-close" data-dismiss-toast aria-label="Tutup">&times;</button>
   </div>
 <% } %>

@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <a href="/ppg" class="back">← PPG</a>
+  <h1>PPG baru</h1>
+  <p class="muted">Tentukan bagaimana progres PPG ini diukur.</p>
+</header>
+
+<form method="post" action="/ppg" class="card form" data-ppg-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+  <%- include('fields', { values, metricTypes }) %>
+  <button type="submit" class="button button-block button-lg">Simpan PPG</button>
+</form>
+<%- include('../partials/footer') %>

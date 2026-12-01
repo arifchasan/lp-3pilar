@@ -1,0 +1,86 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <p class="eyebrow tone-text-enroll">Enrollment</p>
+  <h1>Enrollment</h1>
+  <p class="muted">Setiap enrollment selesai jika Form, DP, PR dan Pelunasan sudah dicentang.</p>
+</header>
+
+<section class="card target-card tone-enroll">
+  <%- include('../partials/ring', { value: overall, tone: 'enroll', size: 'md', label: 'Enrollment' }) %>
+  <div class="target-body">
+    <span class="metric-value"><%= completed %><small> / <%= target || '–' %> orang lunas</small></span>
+    <details class="inline-edit">
+      <summary>Ubah target</summary>
+      <form method="post" action="/enrollment/target" class="quick-update">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="input-unit"><input type="number" inputmode="numeric" min="1" max="100" name="enroll_target" value="<%= target || '' %>" required aria-label="Target enroll" /><span>orang</span></div>
+        <button class="button" type="submit">Simpan</button>
+      </form>
+    </details>
+  </div>
+</section>
+
+<div class="stack">
+  <% enrollments.forEach((e) => { %>
+    <article class="card enrollment <%= e.needsBasic ? 'needs-basic' : '' %>" id="enrollment-<%= e.id %>">
+      <div class="goal-row">
+        <%- include('../partials/ring', { value: e.progress, tone: 'enroll', size: 'sm', label: e.title }) %>
+        <div class="goal-body">
+          <h2 class="goal-title"><%= e.title %></h2>
+          <p class="goal-meta">
+            <%= e.steps.filter((s) => s.done).length %> dari 4 langkah
+            <% if (e.complete && e.basic_name) { %> · <span class="basic-chip">Basic <%= e.basic_name %></span><% } %>
+          </p>
+        </div>
+        <form method="post" action="/enrollment/<%= e.id %>/hapus" data-confirm="Hapus enrollment &quot;<%= e.title %>&quot;?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button class="icon-button" type="submit" aria-label="Hapus <%= e.title %>"><%- include('../partials/icon', { name: 'trash' }) %></button>
+        </form>
+      </div>
+      <ul class="checklist">
+        <% e.steps.forEach((s, i) => { %>
+          <li>
+            <form method="post" action="/enrollment/<%= e.id %>/step">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="step" value="<%= s.key %>" />
+              <input type="hidden" name="done" value="<%= s.done ? '0' : '1' %>" />
+              <button type="submit" class="check <%= s.done ? 'is-done' : '' %>" aria-pressed="<%= s.done %>">
+                <span class="check-box" aria-hidden="true"><%= s.done ? '✓' : i + 1 %></span>
+                <span class="check-label"><%= s.label %></span>
+                <span class="check-meta"><%= s.done ? format.date(s.at) : 'Belum' %></span>
+              </button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+      <% if (e.complete) { %>
+        <form method="post" action="/enrollment/<%= e.id %>/basic" class="basic-picker">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <p class="basic-title">
+            <%= e.basic_id ? 'Basic' : '🎉 Lengkap! Ikut Basic yang mana?' %>
+          </p>
+          <% if (basics.length === 0) { %>
+            <p class="muted small">Belum ada pilihan Basic untuk LP kamu.</p>
+          <% } else { %>
+            <div class="basic-options" role="radiogroup" aria-label="Pilih Basic untuk <%= e.title %>">
+              <% basics.forEach((b) => { %>
+                <button type="submit" name="basic_id" value="<%= b.id %>" class="basic-option <%= e.basic_id === b.id ? 'is-selected' : '' %>" aria-pressed="<%= e.basic_id === b.id %>"><%= b.name %></button>
+              <% }) %>
+            </div>
+          <% } %>
+        </form>
+      <% } %>
+    </article>
+  <% }) %>
+</div>
+
+<form method="post" action="/enrollment" class="card form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <h2 class="card-title"><%= enrollments.length ? 'Tambah enrollment lain' : 'Tambah enrollment' %></h2>
+  <label class="field">
+    <span class="field-label">Nama yang di-enroll</span>
+    <input type="text" name="title" maxlength="160" placeholder="mis. Budi Santoso" required />
+  </label>
+  <button class="button button-block" type="submit">Tambah</button>
+</form>
+<%- include('../partials/footer') %>

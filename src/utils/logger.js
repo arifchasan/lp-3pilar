@@ -103,7 +103,7 @@ if (env.logging.toConsole && !env.isTest) {
 
 const logger = winston.createLogger({
   level: env.logging.level,
-  defaultMeta: { service: 'bni-monitoring', env: env.nodeEnv },
+  defaultMeta: { service: 'tiga-pilar', env: env.nodeEnv },
   transports,
   exitOnError: false,
 });

@@ -19,19 +19,26 @@ function buildLimiter({ windowMs, max, message }) {
 const authLimiter = buildLimiter({
   windowMs: env.security.rateLimit.windowMs,
   max: env.security.rateLimit.authMax,
-  message: 'Too many authentication attempts. Please wait a few minutes and try again.',
+  message: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.',
 });
 
 const apiLimiter = buildLimiter({
   windowMs: env.security.rateLimit.windowMs,
   max: env.security.rateLimit.apiMax,
-  message: 'Too many requests. Please slow down and try again shortly.',
+  message: 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
 });
 
 const writeLimiter = buildLimiter({
   windowMs: 60 * 1000,
   max: env.isTest ? 1000 : 60,
-  message: 'Too many changes submitted. Please wait a moment before trying again.',
+  message: 'Terlalu banyak perubahan. Tunggu sebentar lalu coba lagi.',
 });
 
-module.exports = { authLimiter, apiLimiter, writeLimiter };
+// Each AI call costs money; keep it to a sensible per-minute budget.
+const aiLimiter = buildLimiter({
+  windowMs: 60 * 1000,
+  max: env.isTest ? 1000 : 20,
+  message: 'Terlalu banyak permintaan ke asisten. Tunggu sebentar lalu coba lagi.',
+});
+
+module.exports = { authLimiter, apiLimiter, writeLimiter, aiLimiter };

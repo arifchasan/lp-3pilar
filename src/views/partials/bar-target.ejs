@@ -1,0 +1,14 @@
+<%# Actual vs expected bar. locals: label, value, expected (nullable), tone %>
+<% const pct = Math.max(0, Math.min(100, Number(value) || 0));
+   const exp = expected === null || expected === undefined ? null : Math.max(0, Math.min(100, Number(expected))); %>
+<div class="compare">
+  <div class="compare-head">
+    <span class="compare-label"><span class="dot tone-<%= tone %>"></span><%= label %></span>
+    <span class="compare-value"><strong><%= Math.round(pct) %>%</strong><% if (exp !== null) { %> <small>/ harus <%= Math.round(exp) %>%</small><% } %></span>
+  </div>
+  <svg class="bar bar-target tone-<%= tone %>" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="<%= label %> <%= Math.round(pct) %>%<%= exp !== null ? ', seharusnya ' + Math.round(exp) + '%' : '' %>">
+    <rect class="bar-track" x="0" y="1" width="100" height="6" rx="3" />
+    <% if (pct > 0) { %><rect class="bar-fill" x="0" y="1" width="<%= Math.max(pct, 2) %>" height="6" rx="3" /><% } %>
+    <% if (exp !== null) { %><rect class="bar-expected" x="<%= Math.min(99.4, exp) %>" y="0" width="0.8" height="8" /><% } %>
+  </svg>
+</div>

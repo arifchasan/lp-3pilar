@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<section class="auth">
+  <p class="eyebrow">Langkah 2 dari 2</p>
+  <h1 class="auth-title">Kenalan dulu 👋</h1>
+  <p class="auth-lead">Email <strong><%= email %></strong> belum terdaftar. Lengkapi data kamu.</p>
+
+  <form method="post" action="/masuk/nama" class="auth-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <label class="field">
+      <span class="field-label">Nama lengkap</span>
+      <input type="text" name="name" value="<%= values.name || '' %>" autocomplete="name" autocapitalize="words" maxlength="120" placeholder="Nama kamu" required autofocus />
+    </label>
+    <%- include('../partials/group-fields', { lps, selectedLp: values.lp_id, selectedSg: values.sg_id }) %>
+    <% if (formError) { %><p class="field-error" role="alert"><%= formError %></p><% } %>
+    <button type="submit" class="button button-block button-lg">Mulai <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+  <a class="auth-back" href="/masuk">← Ganti email</a>
+</section>
+<%- include('../partials/footer') %>

@@ -1,203 +1,542 @@
-'use strict';
+/* 3 Pilar LP — progressive enhancement. Every page works without this file. */
+(function () {
+  'use strict';
 
-/**
- * Progressive enhancement only: the application is fully usable without this
- * file. Adds client-side form validation, submit loading states, confirm
- * dialogs and dismissible flash messages.
- */
-(function initApp() {
-  var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
-  function fieldLabel(field) {
-    var label = field.id ? document.querySelector('label[for="' + field.id + '"]') : null;
-    if (!label) return 'This field';
-    return label.textContent.replace(/optional/i, '').trim() || 'This field';
+  function $(selector, root) {
+    return (root || document).querySelector(selector);
   }
 
-  function errorId(field) {
-    return (field.id || field.name || 'field') + '-client-error';
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
   }
 
-  function clearClientError(field) {
-    var existing = document.getElementById(errorId(field));
-    if (existing) existing.remove();
-    if (field.getAttribute('aria-invalid') === 'true' && !field.dataset.serverInvalid) {
-      field.removeAttribute('aria-invalid');
-    }
-  }
-
-  function showClientError(field, message) {
-    clearClientError(field);
-    var paragraph = document.createElement('p');
-    paragraph.className = 'field-error';
-    paragraph.id = errorId(field);
-    paragraph.setAttribute('role', 'alert');
-    paragraph.textContent = message;
-    field.insertAdjacentElement('afterend', paragraph);
-    field.setAttribute('aria-invalid', 'true');
-
-    var describedBy = field.getAttribute('aria-describedby') || '';
-    if (describedBy.indexOf(paragraph.id) === -1) {
-      field.setAttribute('aria-describedby', (describedBy + ' ' + paragraph.id).trim());
-    }
-  }
-
-  function validateField(field) {
-    if (field.disabled || field.type === 'hidden' || field.type === 'submit') return null;
-    var value = String(field.value || '').trim();
-    var label = fieldLabel(field);
-
-    if (field.required && value === '') return label + ' is required';
-    if (value === '') return null;
-
-    if (field.dataset.rule === 'email' && !EMAIL_PATTERN.test(value)) {
-      return 'Enter a valid email address';
-    }
-    if (field.dataset.rule === 'name' && value.length < 2) {
-      return label + ' must be at least 2 characters';
-    }
-    if (field.dataset.rule === 'match') {
-      var target = document.getElementById(field.dataset.matchTarget || '');
-      if (target && value !== target.value) return 'Values do not match';
-    }
-
-    var minLength = Number(field.getAttribute('minlength'));
-    if (minLength && value.length < minLength) {
-      return label + ' must be at least ' + minLength + ' characters';
-    }
-    var maxLength = Number(field.getAttribute('maxlength'));
-    if (maxLength && value.length > maxLength) {
-      return label + ' must be at most ' + maxLength + ' characters';
-    }
-
-    if (field.type === 'number') {
-      var number = Number(value);
-      if (!isFinite(number)) return label + ' must be a number';
-      var min = field.getAttribute('min');
-      var max = field.getAttribute('max');
-      if (min !== null && number < Number(min)) return label + ' must be at least ' + min;
-      if (max !== null && number > Number(max)) return label + ' must be at most ' + max;
-    }
-
-    if (field.type === 'email' && !EMAIL_PATTERN.test(value)) {
-      return 'Enter a valid email address';
-    }
-
-    return null;
-  }
-
-  function setupValidation(form) {
-    form.addEventListener('submit', function onSubmit(event) {
-      var firstInvalid = null;
-      var fields = form.querySelectorAll('input, select, textarea');
-
-      Array.prototype.forEach.call(fields, function (field) {
-        var message = validateField(field);
-        if (message) {
-          showClientError(field, message);
-          if (!firstInvalid) firstInvalid = field;
-        } else {
-          clearClientError(field);
-        }
-      });
-
-      if (firstInvalid) {
-        event.preventDefault();
-        firstInvalid.focus();
-        if (firstInvalid.scrollIntoView) {
-          firstInvalid.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }
-        return;
-      }
-
-      var submit = form.querySelector('button[type="submit"]');
-      if (submit && !submit.disabled) {
-        submit.dataset.originalLabel = submit.textContent;
-        submit.disabled = true;
-        submit.textContent = submit.dataset.loadingText || 'Please wait…';
-        submit.classList.add('is-loading');
-      }
-    });
-
-    form.addEventListener(
-      'input',
-      function onInput(event) {
-        var field = event.target;
-        if (!field.matches('input, select, textarea')) return;
-        if (field.dataset.rule === 'match') {
-          clearClientError(field);
-          return;
-        }
-        if (document.getElementById(errorId(field))) clearClientError(field);
-      },
-      true,
+  function api(path, options) {
+    options = options || {};
+    var headers = Object.assign(
+      { 'X-CSRF-Token': csrfToken, Accept: 'application/json' },
+      options.headers || {},
     );
-  }
-
-  function setupFlashMessages() {
-    Array.prototype.forEach.call(
-      document.querySelectorAll('[data-dismiss-alert]'),
-      function (button) {
-        button.addEventListener('click', function () {
-          var alert = button.closest('.alert');
-          if (alert) alert.remove();
+    return fetch(path, {
+      method: options.method || 'GET',
+      credentials: 'same-origin',
+      headers: headers,
+      body: options.body,
+    }).then(function (response) {
+      return response
+        .json()
+        .catch(function () {
+          return {};
+        })
+        .then(function (json) {
+          if (!response.ok) {
+            var message = (json.error && json.error.message) || 'Terjadi kesalahan. Coba lagi.';
+            throw new Error(message);
+          }
+          return json.data;
         });
+    });
+  }
+
+  function postJson(path, payload) {
+    return api(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /* ------------------------------------------------------------ toasts */
+  function dismissToast(toast) {
+    if (!toast || toast.classList.contains('is-leaving')) return;
+    toast.classList.add('is-leaving');
+    setTimeout(function () {
+      toast.remove();
+    }, 260);
+  }
+
+  function showToast(message, type) {
+    var region = $('.toast-region');
+    if (!region) return;
+    var toast = el('div', 'toast toast-' + (type || 'success'));
+    toast.setAttribute('role', 'status');
+    toast.appendChild(el('p', '', message));
+    region.innerHTML = '';
+    region.appendChild(toast);
+    setTimeout(function () {
+      dismissToast(toast);
+    }, 3500);
+  }
+
+  document.querySelectorAll('[data-toast]').forEach(function (toast) {
+    var isError =
+      toast.classList.contains('toast-danger') || toast.classList.contains('toast-warning');
+    setTimeout(
+      function () {
+        dismissToast(toast);
       },
+      isError ? 7000 : 4000,
     );
+  });
 
-    Array.prototype.forEach.call(document.querySelectorAll('.alert-success'), function (alert) {
-      window.setTimeout(function () {
-        alert.remove();
-      }, 9000);
-    });
-  }
+  document.addEventListener('click', function (event) {
+    var close = event.target.closest('[data-dismiss-toast]');
+    if (close) dismissToast(close.closest('.toast'));
+  });
 
-  function setupConfirmDialogs() {
-    var dialog = document.getElementById('confirm-dialog');
-    var messageElement = document.getElementById('confirm-message');
-    var titleElement = document.getElementById('confirm-title');
-
-    Array.prototype.forEach.call(document.querySelectorAll('form[data-confirm]'), function (form) {
-      var confirmed = false;
-
-      form.addEventListener('submit', function onSubmit(event) {
-        if (confirmed) return;
-
-        var message = form.dataset.confirm || 'Are you sure?';
-
-        if (!dialog || typeof dialog.showModal !== 'function') {
-          if (!window.confirm(message)) {
-            event.preventDefault();
-          } else {
-            confirmed = true;
-          }
-          return;
+  /* ------------------------------------------------------------ confirm dialogs */
+  var confirmDialog = $('#confirm-dialog');
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (!form.matches('[data-confirm]') || form.dataset.confirmed === '1') return;
+    if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    $('#confirm-message', confirmDialog).textContent = form.dataset.confirm;
+    confirmDialog.returnValue = '';
+    confirmDialog.showModal();
+    confirmDialog.addEventListener(
+      'close',
+      function () {
+        if (confirmDialog.returnValue === 'confirm') {
+          form.dataset.confirmed = '1';
+          form.requestSubmit ? form.requestSubmit() : form.submit();
         }
+      },
+      { once: true },
+    );
+  });
 
-        event.preventDefault();
-        if (messageElement) messageElement.textContent = message;
-        if (titleElement) titleElement.textContent = form.dataset.confirmTitle || 'Please confirm';
-        dialog.returnValue = '';
-        dialog.showModal();
-
-        function onClose() {
-          dialog.removeEventListener('close', onClose);
-          if (dialog.returnValue === 'confirm') {
-            confirmed = true;
-            if (typeof form.requestSubmit === 'function') {
-              form.requestSubmit();
-            } else {
-              form.submit();
-            }
-          }
-        }
-
-        dialog.addEventListener('close', onClose);
+  // Prevent double submits on regular forms.
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || form.matches('[data-assistant-form]')) return;
+    setTimeout(function () {
+      form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+        button.disabled = true;
       });
-    });
+    }, 0);
+  });
+
+  /* ------------------------------------------------------------ PPG form */
+  var ppgForm = $('[data-ppg-form]');
+  if (ppgForm) {
+    var numeric = $('[data-numeric-fields]', ppgForm);
+    var hint = $('[data-ppg-hint]', ppgForm);
+    var updatePpgForm = function () {
+      var checked = $('[data-metric-type]:checked', ppgForm);
+      var type = checked ? checked.value : 'decrease';
+      numeric.hidden = type === 'percent';
+      numeric
+        .querySelectorAll('input[name="start_value"], input[name="target_value"]')
+        .forEach(function (input) {
+          input.required = type !== 'percent';
+        });
+      var start = ppgForm.elements.start_value.value || (type === 'increase' ? '0' : '78');
+      var target = ppgForm.elements.target_value.value || (type === 'increase' ? '18' : '68');
+      var unit = ppgForm.elements.unit.value || (type === 'increase' ? 'bab' : 'kg');
+      if (type === 'percent') {
+        hint.textContent = 'Kamu mengisi persentase langsung setiap minggu, mis. 40% → 65% → 100%.';
+      } else if (type === 'increase') {
+        hint.textContent =
+          'Dari ' +
+          start +
+          ' ke ' +
+          target +
+          ' ' +
+          unit +
+          '. Mencapai ' +
+          target +
+          ' ' +
+          unit +
+          ' = 100%.';
+      } else {
+        hint.textContent =
+          'Dari ' +
+          start +
+          ' turun ke ' +
+          target +
+          ' ' +
+          unit +
+          '. Mencapai ' +
+          target +
+          ' ' +
+          unit +
+          ' = 100%.';
+      }
+    };
+    ppgForm.addEventListener('input', updatePpgForm);
+    ppgForm.addEventListener('change', updatePpgForm);
+    updatePpgForm();
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll('form[data-validate]'), setupValidation);
-  setupFlashMessages();
-  setupConfirmDialogs();
+  /* ------------------------------------------------------------ LP -> SG filter */
+  document.querySelectorAll('[data-group-fields]').forEach(function (wrapper) {
+    var lpSelect = $('[data-lp-select]', wrapper);
+    var sgSelect = $('[data-sg-select]', wrapper);
+    var filter = function () {
+      var lp = lpSelect.value;
+      sgSelect.querySelectorAll('optgroup').forEach(function (group) {
+        var match = !lp || group.dataset.lp === lp;
+        group.hidden = !match;
+        group.disabled = !match;
+      });
+      var selected = sgSelect.selectedOptions[0];
+      if (selected && selected.dataset.lp && selected.dataset.lp !== lp) sgSelect.value = '';
+    };
+    lpSelect.addEventListener('change', filter);
+    filter();
+  });
+
+  /* ------------------------------------------------------------ assistant sheet */
+  var sheet = $('#assistant');
+  if (!sheet) return;
+
+  var aiEnabled = sheet.dataset.ai === '1';
+  var form = $('[data-assistant-form]', sheet);
+  var input = $('[data-assistant-input]', sheet);
+  var submitButton = $('[data-assistant-submit]', sheet);
+  var resultBox = $('[data-assistant-result]', sheet);
+  var chipsBox = $('[data-assistant-chips]', sheet);
+  var micButton = $('[data-mic]', sheet);
+  var micStatus = $('[data-mic-status]', sheet);
+  var chipsLoaded = false;
+
+  function openSheet() {
+    if (typeof sheet.showModal === 'function') sheet.showModal();
+    else sheet.setAttribute('open', '');
+    resetResult();
+    setTimeout(function () {
+      input.focus();
+    }, 50);
+    loadChips();
+  }
+
+  function closeSheet() {
+    stopListening();
+    if (typeof sheet.close === 'function') sheet.close();
+    else sheet.removeAttribute('open');
+  }
+
+  document.querySelectorAll('[data-open-assistant]').forEach(function (button) {
+    button.addEventListener('click', openSheet);
+  });
+  $('[data-close-assistant]', sheet).addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (event) {
+    if (event.target === sheet) closeSheet(); // backdrop tap
+  });
+
+  function loadChips() {
+    if (chipsLoaded) return;
+    chipsLoaded = true;
+    api('/api/v1/overview')
+      .then(function (data) {
+        var ideas = [];
+        (data.ppgs || []).forEach(function (ppg) {
+          if (ppg.metric_type === 'percent')
+            ideas.push(
+              ppg.title + ' sudah ' + Math.min(100, Math.round(ppg.current_value) + 10) + '%',
+            );
+          else ideas.push(ppg.title + ' sekarang ');
+        });
+        if (data.book)
+          ideas.push(
+            'Buku sudah saya baca ' +
+              Math.min(data.book.total_pages, data.book.pages_read + 10) +
+              ' halaman',
+          );
+        ideas.push('Community service minggu ini 2 jam');
+        if ((data.enrollments || []).length) ideas.push('DP enrollment sudah dibayar');
+        chipsBox.innerHTML = '';
+        ideas.slice(0, 6).forEach(function (idea) {
+          var chip = el('button', 'chip', idea.trim());
+          chip.type = 'button';
+          chip.addEventListener('click', function () {
+            input.value = idea;
+            input.focus();
+            input.setSelectionRange(idea.length, idea.length);
+          });
+          chipsBox.appendChild(chip);
+        });
+      })
+      .catch(function () {
+        chipsLoaded = false;
+      });
+  }
+
+  function resetResult() {
+    resultBox.hidden = true;
+    resultBox.innerHTML = '';
+    form.hidden = false;
+    submitButton.disabled = false;
+  }
+
+  function busy(button, label) {
+    button.disabled = true;
+    button.dataset.label = button.innerHTML;
+    button.textContent = label;
+  }
+
+  function unbusy(button) {
+    button.disabled = false;
+    if (button.dataset.label) button.innerHTML = button.dataset.label;
+  }
+
+  var TONES = { PPG: 'ppg', Enrollment: 'enroll', CS: 'cs', LS: 'ls' };
+
+  var basicChoices = {};
+
+  function renderBasicOptions(preview, card) {
+    var box = el('div', 'preview-basic');
+    box.appendChild(el('p', 'basic-title', '🎉 Lengkap! Ikut Basic yang mana?'));
+    var options = el('div', 'basic-options');
+    preview.basicOptions.forEach(function (option) {
+      var button = el('button', 'basic-option', option.name);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', function () {
+        var selected = basicChoices[preview.index] === option.id;
+        options.querySelectorAll('.basic-option').forEach(function (b) {
+          b.classList.remove('is-selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        if (selected) {
+          delete basicChoices[preview.index];
+        } else {
+          basicChoices[preview.index] = option.id;
+          button.classList.add('is-selected');
+          button.setAttribute('aria-pressed', 'true');
+        }
+      });
+      options.appendChild(button);
+    });
+    box.appendChild(options);
+    box.appendChild(
+      el('p', 'muted small', 'Boleh dilewati, Basic bisa dipilih nanti di halaman Enroll.'),
+    );
+    card.appendChild(box);
+  }
+
+  function renderPreview(preview) {
+    var card = el('div', 'preview tone-' + (TONES[preview.pillar] || 'ppg'));
+    var top = el('div', 'preview-top');
+    var left = el('div');
+    left.appendChild(el('div', 'preview-pillar', preview.pillar));
+    left.appendChild(el('div', 'preview-title', preview.title));
+    top.appendChild(left);
+    var pct = el('div', 'preview-pct');
+    var before = el('span', '', Math.round(preview.before) + '% → ');
+    pct.appendChild(before);
+    pct.appendChild(document.createTextNode(Math.round(preview.after) + '%'));
+    top.appendChild(pct);
+    card.appendChild(top);
+    card.appendChild(el('div', 'preview-detail', preview.detail));
+    if (preview.basicOptions && preview.basicOptions.length) renderBasicOptions(preview, card);
+    return card;
+  }
+
+  function renderProposal(data) {
+    basicChoices = {};
+    resultBox.innerHTML = '';
+    resultBox.hidden = false;
+    if (data.reply) resultBox.appendChild(el('p', 'assistant-reply', data.reply));
+    (data.previews || []).forEach(function (preview) {
+      resultBox.appendChild(renderPreview(preview));
+    });
+    (data.problems || []).forEach(function (problem) {
+      resultBox.appendChild(el('p', 'problem', '⚠︎ ' + problem));
+    });
+
+    var actions = el('div', 'result-actions');
+    var back = el('button', 'button button-ghost', data.proposalId ? 'Ubah' : 'Coba lagi');
+    back.type = 'button';
+    back.addEventListener('click', function () {
+      resetResult();
+      input.focus();
+    });
+    actions.appendChild(back);
+
+    if (data.proposalId) {
+      form.hidden = true;
+      var save = el('button', 'button', 'Simpan update');
+      save.type = 'button';
+      save.addEventListener('click', function () {
+        busy(save, 'Menyimpan…');
+        postJson('/api/v1/assistant/apply', { proposalId: data.proposalId, basics: basicChoices })
+          .then(function (result) {
+            if (result.failed && result.failed.length && !result.applied.length) {
+              throw new Error(result.failed[0]);
+            }
+            closeSheet();
+            input.value = '';
+            showToast('✓ ' + result.applied.length + ' update tersimpan', 'success');
+            setTimeout(function () {
+              window.location.reload();
+            }, 700);
+          })
+          .catch(function (error) {
+            unbusy(save);
+            resultBox.appendChild(el('p', 'problem', '⚠︎ ' + error.message));
+          });
+      });
+      actions.appendChild(save);
+    } else {
+      actions.style.gridTemplateColumns = '1fr';
+    }
+    resultBox.appendChild(actions);
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (text.length < 2) {
+      input.focus();
+      return;
+    }
+    stopListening();
+    busy(submitButton, 'Memproses…');
+    postJson('/api/v1/assistant/propose', { text: text })
+      .then(function (data) {
+        unbusy(submitButton);
+        renderProposal(data);
+      })
+      .catch(function (error) {
+        unbusy(submitButton);
+        renderProposal({ reply: error.message, previews: [], problems: [] });
+      });
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) form.requestSubmit();
+  });
+
+  /* ------------------------------------------------------------ voice input */
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var canRecord = aiEnabled && navigator.mediaDevices && window.MediaRecorder;
+  var recognition = null;
+  var recorder = null;
+  var listening = false;
+
+  function setListening(state, status) {
+    listening = state;
+    micButton.classList.toggle('is-listening', state);
+    micButton.setAttribute('aria-label', state ? 'Berhenti' : 'Mulai bicara');
+    micStatus.textContent = status || '';
+  }
+
+  function stopListening() {
+    if (!listening) return;
+    if (recognition) recognition.stop();
+    if (recorder && recorder.state === 'recording') recorder.stop();
+  }
+
+  function autoSubmit() {
+    if (input.value.trim().length >= 2) form.requestSubmit();
+  }
+
+  if (!window.isSecureContext) {
+    // Browsers only allow the microphone on HTTPS (or localhost).
+    micButton.hidden = false;
+    micButton.classList.add('is-disabled');
+    micButton.addEventListener('click', function () {
+      var httpsUrl = 'https://' + location.hostname + ':3443' + location.pathname;
+      micStatus.textContent = '';
+      micStatus.appendChild(
+        document.createTextNode('Mikrofon hanya bisa dipakai lewat HTTPS. Buka '),
+      );
+      var link = el('a', '', httpsUrl);
+      link.href = httpsUrl;
+      micStatus.appendChild(link);
+    });
+  } else if (Recognition) {
+    micButton.hidden = false;
+    micButton.addEventListener('click', function () {
+      if (listening) return stopListening();
+      var base = input.value.trim();
+      var finalText = '';
+      recognition = new Recognition();
+      recognition.lang = 'id-ID';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onresult = function (event) {
+        var interim = '';
+        for (var i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
+          else interim += event.results[i][0].transcript;
+        }
+        input.value = (base ? base + ' ' : '') + (finalText + interim).trim();
+      };
+      var failed = false;
+      recognition.onerror = function (event) {
+        failed = true;
+        var message =
+          event.error === 'not-allowed'
+            ? 'Izin mikrofon ditolak. Aktifkan di pengaturan browser.'
+            : event.error === 'no-speech'
+              ? 'Tidak ada suara terdeteksi. Coba lagi.'
+              : 'Voice input gagal (' + event.error + ').';
+        setListening(false, message);
+      };
+      recognition.onend = function () {
+        if (!failed) setListening(false, '');
+        if (!failed && finalText) autoSubmit();
+      };
+      try {
+        recognition.start();
+        setListening(true, 'Mendengarkan… bicara sekarang');
+      } catch (error) {
+        setListening(false, 'Voice input tidak bisa dimulai.');
+      }
+    });
+  } else if (canRecord) {
+    // Fallback: record audio and let the server transcribe it with OpenAI.
+    micButton.hidden = false;
+    micButton.addEventListener('click', function () {
+      if (listening) return stopListening();
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then(function (stream) {
+          var chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = function (event) {
+            if (event.data && event.data.size) chunks.push(event.data);
+          };
+          recorder.onstop = function () {
+            stream.getTracks().forEach(function (track) {
+              track.stop();
+            });
+            setListening(false, 'Mengubah suara ke teks…');
+            var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            api('/api/v1/assistant/transcribe', {
+              method: 'POST',
+              headers: { 'Content-Type': (blob.type || 'audio/webm').split(';')[0] },
+              body: blob,
+            })
+              .then(function (data) {
+                micStatus.textContent = '';
+                input.value = (
+                  (input.value.trim() ? input.value.trim() + ' ' : '') + data.text
+                ).trim();
+                autoSubmit();
+              })
+              .catch(function (error) {
+                micStatus.textContent = error.message;
+              });
+          };
+          recorder.start();
+          setListening(true, 'Merekam… tekan lagi untuk selesai');
+          setTimeout(stopListening, 30000);
+        })
+        .catch(function () {
+          setListening(false, 'Izin mikrofon ditolak. Aktifkan di pengaturan browser.');
+        });
+    });
+  }
 })();

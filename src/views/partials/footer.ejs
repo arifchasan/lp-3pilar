@@ -1,24 +1,64 @@
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <p>
-          <strong><%= app.name %></strong>
-          <span class="muted">v<%= app.version %> &middot; <%= app.environment %></span>
-        </p>
-        <p class="muted small">
-          BMI is a screening indicator, not a diagnosis. Discuss health decisions with a clinician.
-        </p>
-      </div>
-    </footer>
+    <% if (currentUser && !['is-auth', 'is-wizard'].includes(bodyClass)) { %>
+      <% const tabs = [
+        { href: '/', label: 'Beranda', icon: 'home', match: (p) => p === '/' },
+        { href: '/ppg', label: 'PPG', icon: 'target', match: (p) => p.startsWith('/ppg') },
+        { href: '/enrollment', label: 'Enroll', icon: 'check', match: (p) => p.startsWith('/enrollment') },
+        { href: '/cs', label: 'CS', icon: 'hand', match: (p) => p.startsWith('/cs') },
+        { href: '/ls', label: 'LS', icon: 'book', match: (p) => p.startsWith('/ls') },
+        { href: '/peringkat', label: 'Peringkat', icon: 'trophy', match: (p) => p.startsWith('/peringkat') },
+      ]; %>
+      <nav class="tabbar" aria-label="Navigasi utama">
+        <% tabs.forEach((tab) => { %>
+          <a href="<%= tab.href %>" class="tab" <%- tab.match(currentPath) ? 'aria-current="page"' : '' %>>
+            <%- include('icon', { name: tab.icon }) %>
+            <span><%= tab.label %></span>
+          </a>
+        <% }) %>
+      </nav>
 
-    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
-      <form method="dialog" class="confirm-body">
-        <h2 id="confirm-title">Please confirm</h2>
-        <p id="confirm-message">Are you sure?</p>
+      <button type="button" class="fab" data-open-assistant aria-haspopup="dialog" aria-controls="assistant">
+        <%- include('icon', { name: 'sparkle' }) %>
+        <span class="fab-label">Update</span>
+      </button>
+
+      <dialog class="sheet" id="assistant" aria-labelledby="assistant-title" data-ai="<%= aiEnabled ? '1' : '0' %>">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="assistant-title">Update progres</h2>
+          <button type="button" class="icon-button" data-close-assistant aria-label="Tutup">&times;</button>
+        </div>
+        <p class="sheet-hint">Ceritakan progresmu dengan bahasa sehari-hari. Ketik atau tekan mikrofon.</p>
+
+        <form class="assistant-form" data-assistant-form>
+          <div class="composer">
+            <textarea name="text" rows="3" maxlength="1000" placeholder="mis. berat badan saya sekarang 74" data-assistant-input required></textarea>
+            <button type="button" class="mic" data-mic aria-label="Mulai bicara" hidden>
+              <%- include('icon', { name: 'mic' }) %>
+            </button>
+          </div>
+          <p class="mic-status" data-mic-status aria-live="polite"></p>
+          <div class="chips" data-assistant-chips></div>
+          <button type="submit" class="button button-block" data-assistant-submit>
+            <%- include('icon', { name: 'sparkle' }) %> Proses
+          </button>
+        </form>
+
+        <div class="assistant-result" data-assistant-result hidden aria-live="polite"></div>
+        <% if (!aiEnabled) { %>
+          <p class="sheet-foot muted">Mode offline (tanpa ChatGPT). Isi <code>OPENAI_API_KEY</code> agar pemahaman kalimat lebih pintar.</p>
+        <% } %>
+      </dialog>
+    <% } %>
+
+    <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title">Yakin?</h2>
+        <p id="confirm-message"></p>
         <div class="confirm-actions">
-          <button value="cancel" class="button button-ghost" type="submit">Cancel</button>
-          <button value="confirm" class="button button-danger" type="submit">Delete</button>
+          <button value="cancel" class="button button-ghost" type="submit">Batal</button>
+          <button value="confirm" class="button button-danger" type="submit">Ya, lanjut</button>
         </div>
       </form>
     </dialog>

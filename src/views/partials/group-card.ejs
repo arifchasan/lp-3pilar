@@ -1,0 +1,29 @@
+<%# Summary card for an SG or LP. locals: g, pillars, href (optional), subtitle %>
+<article class="card group-card <%= g.isMine ? 'is-mine' : '' %>">
+  <div class="group-head">
+    <%- include('rank-badge', { rank: g.rank }) %>
+    <div class="group-title">
+      <h3><% if (typeof href !== 'undefined' && href) { %><a href="<%= href %>"><%= g.name %></a><% } else { %><%= g.name %><% } %><%= g.isMine ? ' (kamu)' : '' %></h3>
+      <p class="muted small"><%= subtitle %></p>
+    </div>
+    <div class="group-score">
+      <strong><%= Math.round(g.score) %>%</strong>
+      <% if (g.expected !== null && g.expected !== undefined) { %><small>harus <%= Math.round(g.expected) %>%</small><% } %>
+    </div>
+  </div>
+  <% if (g.members) { %>
+    <%- include('status-badge', { status: g.status }) %>
+    <div class="report-compare">
+      <% pillars.forEach((pl) => { %>
+        <%- include('bar-target', { label: pl.label, value: g.pillars[pl.key], expected: g.expected, tone: pl.tone }) %>
+      <% }) %>
+    </div>
+    <% if (g.expected !== null && g.expected !== undefined) { %>
+      <p class="counts">
+        <span class="status status-on-track"><%= g.counts['on-track'] %> on track</span>
+        <span class="status status-warning"><%= g.counts.warning %> sedikit tertinggal</span>
+        <span class="status status-behind"><%= g.counts.behind %> tertinggal</span>
+      </p>
+    <% } %>
+  <% } %>
+</article>

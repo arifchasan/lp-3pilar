@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { agent, db, post, resetDatabase, signIn, userId } from '../setup/testHelpers.mjs';
+
+async function ppgs() {
+  return db.execute('SELECT * FROM ppgs ORDER BY id');
+}
+
+describe('PPG', () => {
+  beforeEach(resetDatabase);
+
+  it('tracks decrease, increase and percent goals and limits to 3 active', async () => {
+    const client = agent();
+    await signIn(client);
+
+    await post(client, '/ppg', {
+      title: 'Turun berat badan',
+      metric_type: 'decrease',
+      unit: 'kg',
+      start_value: '78',
+      target_value: '68',
+    });
+    await post(client, '/ppg', {
+      title: 'Menulis buku',
+      metric_type: 'increase',
+      unit: 'bab',
+      start_value: '0',
+      target_value: '18',
+    });
+    await post(client, '/ppg', { title: 'Proyek kantor', metric_type: 'percent' });
+
+    const [weight, book, project] = await ppgs();
+    expect(Number(project.target_value)).toBe(100);
+
+    await post(client, `/ppg/${weight.id}/progress`, { value: '74,5' });
+    await post(client, `/ppg/${book.id}/progress`, { value: '9' });
+    await post(client, `/ppg/${project.id}/progress`, { value: '100' });
+
+    const page = await client.get('/ppg');
+    expect(page.text).toContain('Selesai &amp; buat PPG baru');
+
+    const fourth = await post(client, '/ppg', { title: 'PPG keempat', metric_type: 'percent' });
+    expect(fourth.status).toBe(302);
+    expect((await ppgs()).length).toBe(3);
+
+    // Finishing a 100% PPG frees a slot.
+    const done = await post(client, `/ppg/${project.id}/selesai`, {});
+    expect(done.headers.location).toBe('/ppg/baru');
+    await post(client, '/ppg', { title: 'PPG keempat', metric_type: 'percent' });
+    expect((await ppgs()).length).toBe(4);
+
+    // An unfinished PPG cannot be completed.
+    await post(client, `/ppg/${weight.id}/selesai`, {});
+    const [w] = await ppgs();
+    expect(w.archived_at).toBeNull();
+    expect(Number(w.current_value)).toBe(74.5);
+  });
+
+  it('validates direction of numeric goals', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/ppg', {
+      title: 'Turun berat',
+      metric_type: 'decrease',
+      start_value: '68',
+      target_value: '78',
+    });
+    expect((await ppgs()).length).toBe(0);
+  });
+
+  it('never exposes another participant’s PPG', async () => {
+    const owner = agent();
+    await signIn(owner, 'ana@example.com', 'Ana');
+    await post(owner, '/ppg', { title: 'Rahasia', metric_type: 'percent' });
+    const [ppg] = await ppgs();
+
+    const intruder = agent();
+    await signIn(intruder, 'budi@example.com', 'Budi');
+    expect((await intruder.get(`/ppg/${ppg.id}`)).status).toBe(404);
+  });
+});
+
+describe('Enrollment, CS and LS', () => {
+  beforeEach(resetDatabase);
+
+  it('enrollment is 100% when all four steps are checked', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/enrollment', { title: 'LP Batch 1' });
+    const [enrollment] = await db.execute('SELECT id FROM enrollments');
+    for (const step of ['form', 'dp', 'pr', 'pelunasan']) {
+      await post(client, `/enrollment/${enrollment.id}/step`, { step, done: '1' });
+    }
+    const page = await client.get('/enrollment');
+    expect(page.text).toContain('4 dari 4 langkah');
+    await post(client, `/enrollment/${enrollment.id}/step`, { step: 'dp', done: '0' });
+    expect((await client.get('/enrollment')).text).toContain('3 dari 4 langkah');
+  });
+
+  it('community service sums weekly hours toward 13', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/cs', { hours: '5', week_start: '2026-11-18' });
+    await post(client, '/cs', { hours: '8' });
+    const [row] = await db.execute('SELECT SUM(hours) AS total FROM cs_logs');
+    expect(Number(row.total)).toBe(13);
+    const weeks = await db.execute(
+      "SELECT DATE_FORMAT(week_start, '%Y-%m-%d') AS w FROM cs_logs ORDER BY id",
+    );
+    expect(weeks[0].w).toBe('2026-11-16'); // Monday of that week
+    expect((await client.get('/')).text).toContain('Target tercapai');
+  });
+
+  it('leadership study finishes a book and allows a new one', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/ls', { title: 'Buku A', total_pages: '100' });
+    await post(client, '/ls', { title: 'Buku B', total_pages: '50' });
+    let books = await db.execute('SELECT * FROM ls_books');
+    expect(books.length).toBe(1);
+
+    await post(client, `/ls/${books[0].id}/progress`, { pages: '40', mode: 'set' });
+    await post(client, `/ls/${books[0].id}/progress`, { pages: '80', mode: 'add' });
+    books = await db.execute('SELECT * FROM ls_books');
+    expect(books[0].pages_read).toBe(100);
+    expect(books[0].finished_at).not.toBeNull();
+
+    await post(client, '/ls', { title: 'Buku B', total_pages: '50' });
+    expect((await db.execute('SELECT * FROM ls_books')).length).toBe(2);
+    expect(await userId()).toBeTruthy();
+  });
+});

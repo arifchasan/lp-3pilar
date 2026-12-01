@@ -1,13 +1,13 @@
-name: bni-monitoring
+name: tiga-pilar
 
 services:
   db:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-bnimonitoring}
-      MYSQL_USER: ${MYSQL_USER:-bnimonitoring}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-bnimonitoring_dev_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-tigapilar}
+      MYSQL_USER: ${MYSQL_USER:-tigapilar}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-tigapilar_dev_password}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_password}
       TZ: UTC
     command:
@@ -43,9 +43,9 @@ services:
       DB_SOCKET: ''
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: ${MYSQL_DATABASE:-bnimonitoring}
-      DB_USER: ${MYSQL_USER:-bnimonitoring}
-      DB_PASSWORD: ${MYSQL_PASSWORD:-bnimonitoring_dev_password}
+      DB_NAME: ${MYSQL_DATABASE:-tigapilar}
+      DB_USER: ${MYSQL_USER:-tigapilar}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-tigapilar_dev_password}
       LOG_DIR: /app/logs
     depends_on:
       db:

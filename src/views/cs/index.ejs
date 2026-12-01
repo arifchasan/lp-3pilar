@@ -1,0 +1,69 @@
+<%- include('../partials/head') %>
+<header class="page-head">
+  <p class="eyebrow tone-text-cs">Pilar 2</p>
+  <h1>Community Service</h1>
+  <p class="muted">Target total <%= summary.target %> jam. Catat jam pelayanan setiap minggu.</p>
+</header>
+
+<section class="card hero tone-cs">
+  <%- include('../partials/ring', { value: summary.progress, tone: 'cs', size: 'lg', label: 'Community Service' }) %>
+  <dl class="hero-stats">
+    <div><dt>Terkumpul</dt><dd><strong><%= format.number(summary.total) %></strong> <small>jam</small></dd></div>
+    <div><dt>Target</dt><dd><%= summary.target %> <small>jam</small></dd></div>
+    <div><dt>Sisa</dt><dd><%= format.number(summary.remaining) %> <small>jam</small></dd></div>
+  </dl>
+</section>
+
+<form method="post" action="/cs" class="card form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <h2 class="card-title">Catat jam minggu ini</h2>
+  <div class="field-row">
+    <label class="field">
+      <span class="field-label">Jam</span>
+      <div class="input-unit"><input type="text" inputmode="decimal" name="hours" placeholder="2" required /><span>jam</span></div>
+    </label>
+    <label class="field">
+      <span class="field-label">Minggu</span>
+      <input type="date" name="week_start" value="<%= thisWeek %>" />
+    </label>
+  </div>
+  <label class="field">
+    <span class="field-label">Kegiatan <small class="muted">(opsional)</small></span>
+    <input type="text" name="note" maxlength="500" placeholder="mis. Bakti sosial panti" />
+  </label>
+  <button class="button button-block" type="submit">Simpan</button>
+</form>
+
+<section class="section">
+  <div class="section-head"><h2>Per minggu</h2></div>
+  <% if (weekly.length === 0) { %>
+    <p class="empty">Belum ada jam tercatat.</p>
+  <% } else { %>
+    <ul class="list">
+      <% weekly.forEach((w) => { %>
+        <li class="list-item">
+          <span class="list-main">Minggu <%= format.date(w.week_start + 'T00:00:00+07:00') %></span>
+          <strong class="tone-text-cs"><%= format.number(w.hours) %> jam</strong>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<% if (logs.length) { %>
+  <details class="card disclosure">
+    <summary>Semua catatan (<%= logs.length %>)</summary>
+    <ul class="list">
+      <% logs.forEach((log) => { %>
+        <li class="list-item">
+          <span class="list-main"><%= format.number(log.hours) %> jam<small class="muted"><%= log.note || 'Tanpa catatan' %> · <%= format.dateTime(log.created_at) %><%= log.source === 'ai' ? ' · via asisten' : '' %></small></span>
+          <form method="post" action="/cs/<%= log.id %>/hapus" data-confirm="Hapus catatan <%= format.number(log.hours) %> jam?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="icon-button" type="submit" aria-label="Hapus catatan"><%- include('../partials/icon', { name: 'trash' }) %></button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  </details>
+<% } %>
+<%- include('../partials/footer') %>

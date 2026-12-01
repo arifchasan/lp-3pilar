@@ -2,7 +2,6 @@
 
 const env = require('../config/env');
 const format = require('../utils/format');
-const { buildQuery } = require('../utils/url');
 
 function viewLocals(req, res, next) {
   res.locals.app = {
@@ -18,7 +17,8 @@ function viewLocals(req, res, next) {
   res.locals.values = res.locals.values || {};
   res.locals.formError = res.locals.formError || null;
   res.locals.format = format;
-  res.locals.buildQuery = buildQuery;
+  res.locals.csTargetHours = env.program.csTargetHours;
+  res.locals.aiEnabled = env.openai.enabled;
   res.locals.pageTitle = '';
   res.locals.bodyClass = '';
   next();

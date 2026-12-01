@@ -16,7 +16,7 @@ function normaliseError(error) {
 
   // Translate common infrastructure failures into actionable responses.
   if (error.type === 'entity.too.large') {
-    return new ApiError(413, 'The submitted data is too large', 'PAYLOAD_TOO_LARGE');
+    return new ApiError(413, 'Data yang dikirim terlalu besar', 'PAYLOAD_TOO_LARGE');
   }
   if (error.type === 'entity.parse.failed') {
     return new ApiError(400, 'Malformed request body', 'INVALID_BODY');
@@ -26,18 +26,14 @@ function normaliseError(error) {
       error.code,
     )
   ) {
-    return new ApiError(
-      503,
-      'The service is temporarily unavailable. Please try again.',
-      'SERVICE_UNAVAILABLE',
-    );
+    return new ApiError(503, 'Layanan sedang tidak tersedia. Coba lagi.', 'SERVICE_UNAVAILABLE');
   }
   if (error.code === 'ER_DUP_ENTRY') {
-    return new ApiError(409, 'That record already exists', 'DUPLICATE');
+    return new ApiError(409, 'Data tersebut sudah ada', 'DUPLICATE');
   }
 
   const status = Number.isInteger(error.status) && error.status >= 400 ? error.status : 500;
-  return new ApiError(status, status >= 500 ? 'An unexpected error occurred' : error.message);
+  return new ApiError(status, status >= 500 ? 'Terjadi kesalahan tak terduga' : error.message);
 }
 
 function errorHandler(error, req, res, next) {
@@ -85,8 +81,8 @@ function errorHandler(error, req, res, next) {
 
   try {
     res.status(status).render('errors/error', {
-      title: status === 500 ? 'Something went wrong' : normalized.message,
-      pageTitle: status === 500 ? 'Something went wrong' : normalized.message,
+      title: status === 500 ? 'Ada yang salah' : normalized.message,
+      pageTitle: status === 500 ? 'Ada yang salah' : normalized.message,
       status,
       code: normalized.code,
       message: normalized.message,

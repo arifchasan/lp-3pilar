@@ -4,16 +4,21 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const database = require('../../src/config/database.js');
 const { createApp } = require('../../src/config/app.js');
-const userRepository = require('../../src/repositories/userRepository.js');
-const measurementRepository = require('../../src/repositories/measurementRepository.js');
-const { hashPassword } = require('../../src/utils/password.js');
 
 export const app = createApp().app;
 export const db = database;
-export const users = userRepository;
-export const measurements = measurementRepository;
 
-export const DEFAULT_PASSWORD = 'TestPassw0rd!';
+const TABLES = [
+  'assistant_logs',
+  'ls_reading_logs',
+  'ls_books',
+  'cs_logs',
+  'enrollments',
+  'ppg_updates',
+  'ppgs',
+  'sessions',
+  'users',
+];
 
 export function agent() {
   return request.agent(app);
@@ -21,9 +26,7 @@ export function agent() {
 
 export async function resetDatabase() {
   await database.execute('SET FOREIGN_KEY_CHECKS = 0');
-  await database.execute('TRUNCATE TABLE measurements');
-  await database.execute('TRUNCATE TABLE sessions');
-  await database.execute('TRUNCATE TABLE users');
+  for (const table of TABLES) await database.execute(`TRUNCATE TABLE ${table}`);
   await database.execute('SET FOREIGN_KEY_CHECKS = 1');
 }
 
@@ -41,56 +44,54 @@ export async function tokenFrom(client, path) {
   return extractCsrf(response.text);
 }
 
-export async function createUser({
-  name = 'Test User',
-  email = 'user@example.com',
-  password = DEFAULT_PASSWORD,
-  role = 'user',
-  heightCm = 175,
-  targetWeightKg = null,
-  isActive = true,
-} = {}) {
-  const passwordHash = await hashPassword(password);
-  const id = await userRepository.create({
-    name,
-    email,
-    passwordHash,
-    role,
-    heightCm,
-    targetWeightKg,
-  });
-  if (!isActive) await userRepository.setActive(id, false);
-  return { id, name, email, password, role, heightCm };
+/** Signs in (registering with `name` when the email is new). Returns the CSRF token. */
+export async function signIn(
+  client,
+  email = 'peserta@example.com',
+  name = 'Peserta Uji',
+  sgName = 'Avengers',
+  { onboard = true } = {},
+) {
+  const csrf = await tokenFrom(client, '/masuk');
+  const first = await client.post('/masuk').type('form').send({ _csrf: csrf, email });
+  if (first.headers.location === '/masuk/nama') {
+    const csrf2 = await tokenFrom(client, '/masuk/nama');
+    const group = await groupByName(sgName);
+    await client
+      .post('/masuk/nama')
+      .type('form')
+      .send({ _csrf: csrf2, name, lp_id: group.lp_id, sg_id: group.id });
+  }
+  // Most tests skip the first-time wizard; wizard.test.js covers it.
+  if (onboard) {
+    await database.execute(
+      'UPDATE users SET onboarded_at = COALESCE(onboarded_at, UTC_TIMESTAMP()) WHERE email = ?',
+      [email],
+    );
+    return tokenFrom(client, '/profil');
+  }
+  return tokenFrom(client, '/mulai');
 }
 
-export async function login(client, { email, password = DEFAULT_PASSWORD, path = '/login' } = {}) {
-  const csrf = await tokenFrom(client, path);
-  return client.post('/login').type('form').send({ _csrf: csrf, email, password });
-}
-
-export async function register(client, payload, path = '/register') {
-  const csrf = await tokenFrom(client, path);
+export async function post(client, path, body) {
+  const csrf = await tokenFrom(client, '/profil');
   return client
-    .post('/register')
+    .post(path)
     .type('form')
-    .send({ _csrf: csrf, ...payload });
+    .send({ _csrf: csrf, ...body });
 }
 
-export async function apiCsrf(client) {
-  const response = await client.get('/api/v1/csrf');
-  return response.body.data.csrfToken;
+export async function apiPost(client, path, body) {
+  const csrf = await tokenFrom(client, '/profil');
+  return client.post(path).set('X-CSRF-Token', csrf).send(body);
 }
 
-export async function createMeasurement(userId, overrides = {}) {
-  const payload = {
-    userId,
-    weightKg: 80,
-    heightCm: 175,
-    bmi: 26.12,
-    category: 'overweight',
-    notes: null,
-    measuredAt: new Date('2026-01-15T08:00:00.000Z'),
-    ...overrides,
-  };
-  return measurementRepository.create(payload);
+export async function userId(email = 'peserta@example.com') {
+  const rows = await database.execute('SELECT id FROM users WHERE email = ?', [email]);
+  return rows[0]?.id;
+}
+
+export async function groupByName(name) {
+  const rows = await database.execute('SELECT id, lp_id FROM small_groups WHERE name = ?', [name]);
+  return rows[0];
 }

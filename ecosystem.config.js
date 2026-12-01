@@ -13,7 +13,7 @@
 module.exports = {
   apps: [
     {
-      name: 'bni-monitoring',
+      name: 'tiga-pilar',
       script: 'src/server.js',
       cwd: __dirname,
       instances: process.env.PM2_INSTANCES || 'max',

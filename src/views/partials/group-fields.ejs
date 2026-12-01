@@ -1,0 +1,27 @@
+<%# LP + SG selects. locals: lps, selectedLp, selectedSg %>
+<% const lpValue = String(typeof selectedLp !== 'undefined' && selectedLp ? selectedLp : (lps.length === 1 ? lps[0].id : ''));
+   const sgValue = String(typeof selectedSg !== 'undefined' && selectedSg ? selectedSg : ''); %>
+<div class="field-row" data-group-fields>
+  <label class="field field-narrow">
+    <span class="field-label">LP</span>
+    <select name="lp_id" required data-lp-select>
+      <option value="" disabled <%= lpValue ? '' : 'selected' %>>Pilih</option>
+      <% lps.forEach((lp) => { %>
+        <option value="<%= lp.id %>" <%= String(lp.id) === lpValue ? 'selected' : '' %>>LP <%= lp.code %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label class="field">
+    <span class="field-label">Small Group (SG)</span>
+    <select name="sg_id" required data-sg-select>
+      <option value="" disabled <%= sgValue ? '' : 'selected' %>>Pilih SG</option>
+      <% lps.forEach((lp) => { %>
+        <optgroup label="LP <%= lp.code %>" data-lp="<%= lp.id %>">
+          <% lp.groups.forEach((sg) => { %>
+            <option value="<%= sg.id %>" data-lp="<%= lp.id %>" <%= String(sg.id) === sgValue ? 'selected' : '' %>><%= sg.name %></option>
+          <% }) %>
+        </optgroup>
+      <% }) %>
+    </select>
+  </label>
+</div>

@@ -10,7 +10,7 @@ export default async function globalSetup() {
   const root = path.resolve(process.cwd());
   dotenv.config({ path: path.join(root, '.env') });
 
-  const databaseName = process.env.TEST_DB_NAME || 'bnimonitoring_test';
+  const databaseName = process.env.TEST_DB_NAME || 'tigapilar_test';
   if (!/^[A-Za-z0-9_]+$/.test(databaseName)) {
     throw new Error('TEST_DB_NAME may only contain letters, numbers and underscores');
   }

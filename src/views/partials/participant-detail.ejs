@@ -1,0 +1,64 @@
+<%# Detailed report for one participant. locals: p, pillars %>
+<% const d = p.detail; const n = format.number; %>
+<div class="report">
+  <div class="report-compare">
+    <% pillars.forEach((pl) => { %>
+      <%- include('bar-target', { label: pl.label, value: p.breakdown[pl.key], expected: p.expected, tone: pl.tone }) %>
+    <% }) %>
+  </div>
+
+  <section class="report-block">
+    <h4><span class="dot tone-ppg"></span>PPG</h4>
+    <% if (d.ppg.length === 0) { %><p class="muted small">Belum ada PPG aktif.</p><% } %>
+    <% d.ppg.forEach((g, i) => { %>
+      <div class="report-item">
+        <div class="report-item-head">
+          <span><strong>PPG <%= i + 1 %>:</strong> <%= g.title %> <small class="muted">· <%= g.type %></small></span>
+          <strong class="tone-text-ppg"><%= Math.round(g.progress) %>%</strong>
+        </div>
+        <dl class="kv">
+          <div><dt>Sebelumnya</dt><dd><%= n(g.before) %> <small><%= g.unit %></small></dd></div>
+          <div><dt>Deklarasi</dt><dd><%= n(g.declared) %> <small><%= g.unit %></small></dd></div>
+          <div><dt>Sekarang</dt><dd><strong><%= n(g.now) %></strong> <small><%= g.unit %></small></dd></div>
+        </dl>
+      </div>
+    <% }) %>
+  </section>
+
+  <section class="report-block">
+    <h4><span class="dot tone-enroll"></span>Enrollment <strong class="tone-text-enroll"><%= Math.round(p.breakdown.enrollment) %>%</strong></h4>
+    <dl class="kv">
+      <div><dt>Sebelumnya</dt><dd>0 <small>orang</small></dd></div>
+      <div><dt>Deklarasi</dt><dd><%= d.enrollment.declared ? d.enrollment.declared : '–' %> <small>orang</small></dd></div>
+      <div><dt>Sekarang</dt><dd><strong><%= d.enrollment.completed %></strong> <small>lunas<%= d.enrollment.inProgress ? ' · ' + d.enrollment.inProgress + ' proses' : '' %></small></dd></div>
+    </dl>
+    <% if (d.enrollment.items.length) { %>
+      <ul class="report-list">
+        <% d.enrollment.items.forEach((e) => { %>
+          <li><span><%= e.title %><% if (e.basic) { %> <small class="basic-chip">· Basic <%= e.basic %></small><% } %></span><strong><%= Math.round(e.progress) %>%</strong></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="report-block">
+    <h4><span class="dot tone-cs"></span>Community Service <strong class="tone-text-cs"><%= Math.round(p.breakdown.cs) %>%</strong></h4>
+    <dl class="kv">
+      <div><dt>Sebelumnya</dt><dd>0 <small>jam</small></dd></div>
+      <div><dt>Deklarasi</dt><dd><%= d.cs.declared %> <small>jam</small></dd></div>
+      <div><dt>Sekarang</dt><dd><strong><%= n(d.cs.now) %></strong> <small>jam<%= d.cs.lastWeek ? ' · +' + n(d.cs.lastWeek) + ' minggu ini' : '' %></small></dd></div>
+    </dl>
+  </section>
+
+  <section class="report-block">
+    <h4><span class="dot tone-ls"></span>Leadership Study <strong class="tone-text-ls"><%= Math.round(p.breakdown.ls) %>%</strong></h4>
+    <dl class="kv">
+      <div><dt>Sebelumnya</dt><dd>0 <small>buku</small></dd></div>
+      <div><dt>Deklarasi</dt><dd><%= d.ls.declared ? d.ls.declared : '–' %> <small>buku</small></dd></div>
+      <div><dt>Sekarang</dt><dd><strong><%= d.ls.finished %></strong> <small>selesai</small></dd></div>
+    </dl>
+    <% if (d.ls.active) { %>
+      <p class="report-note">Sedang dibaca: <strong><%= d.ls.active.title %></strong> · hlm <%= d.ls.active.pagesRead %>/<%= d.ls.active.totalPages %> (<%= Math.round(d.ls.active.progress) %>%)</p>
+    <% } %>
+  </section>
+</div>

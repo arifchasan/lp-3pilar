@@ -1,31 +1,14 @@
 <%- include('../partials/head') %>
-
-<div class="container">
-  <section class="card error-card" aria-labelledby="error-heading">
-    <p class="error-code"><%= status %></p>
-    <h1 id="error-heading"><%= title %></h1>
-    <p class="lead"><%= message %></p>
-
-    <% if (typeof requestId !== 'undefined' && requestId) { %>
-      <p class="muted small">
-        Reference: <code><%= requestId %></code>
-      </p>
-    <% } %>
-
-    <div class="error-actions">
-      <a class="button" href="<%= currentUser ? '/dashboard' : '/login' %>">
-        <%= currentUser ? 'Back to dashboard' : 'Go to sign in' %>
-      </a>
-      <a class="button button-ghost" href="/">Home</a>
-    </div>
-
-    <% if (typeof showDetails !== 'undefined' && showDetails) { %>
-      <details class="error-details">
-        <summary>Technical details (development only)</summary>
-        <pre><%= showDetails %></pre>
-      </details>
-    <% } %>
-  </section>
-</div>
-
+<section class="card error-card">
+  <p class="error-code"><%= status %></p>
+  <h1><%= title %></h1>
+  <p class="muted"><%= message %></p>
+  <% if (typeof requestId !== 'undefined' && requestId) { %>
+    <p class="muted small">Ref: <code><%= requestId %></code></p>
+  <% } %>
+  <a class="button" href="<%= currentUser ? '/' : '/masuk' %>"><%= currentUser ? 'Kembali ke beranda' : 'Masuk' %></a>
+  <% if (typeof showDetails !== 'undefined' && showDetails) { %>
+    <details class="error-details"><summary>Detail teknis</summary><pre><%= showDetails %></pre></details>
+  <% } %>
+</section>
 <%- include('../partials/footer') %>

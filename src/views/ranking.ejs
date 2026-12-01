@@ -1,0 +1,142 @@
+<%- include('partials/head') %>
+<% const me = board.me; const pos = board.positions; const s = board.summary; const pillars = board.pillars; %>
+<header class="page-head">
+  <p class="eyebrow">LP <%= currentUser.lpCode %> · SG <%= currentUser.sgName %></p>
+  <h1>Peringkat &amp; Laporan</h1>
+  <p class="muted">Skor = rata-rata progres PPG, Enrollment, CS dan LS<% if (s.lp && s.lp.expected !== null) { %>, dibandingkan dengan yang seharusnya sudah dicapai hari ini<% } %>.</p>
+</header>
+
+<section class="card standing">
+  <%- include('partials/ring', { value: me ? me.score : 0, tone: 'ppg', size: 'md', label: 'Skor kamu' }) %>
+  <dl class="standing-grid">
+    <div><dt>Di SG <%= currentUser.sgName %></dt><dd><strong>#<%= pos.sg ? pos.sg.rank : '–' %></strong> <small>dari <%= pos.sg ? pos.sg.total : 0 %></small></dd></div>
+    <div><dt>Di LP <%= currentUser.lpCode %></dt><dd><strong>#<%= pos.lp ? pos.lp.rank : '–' %></strong> <small>dari <%= pos.lp ? pos.lp.total : 0 %></small></dd></div>
+    <div><dt>SG kamu</dt><dd><strong>#<%= pos.group ? pos.group.rank : '–' %></strong> <small>dari <%= pos.group ? pos.group.total : 0 %> SG aktif</small></dd></div>
+    <div><dt>Status</dt><dd><% if (me && me.status) { %><%- include('partials/status-badge', { status: me.status }) %><% } else { %><small>–</small><% } %></dd></div>
+  </dl>
+</section>
+
+<nav class="segmented segmented-links segmented-4" aria-label="Jenis laporan">
+  <a href="/peringkat?tab=ringkasan" <%- tab === 'ringkasan' ? 'aria-current="page"' : '' %>>Ringkasan</a>
+  <a href="/peringkat?tab=individu" <%- tab === 'individu' ? 'aria-current="page"' : '' %>>Individu</a>
+  <a href="/peringkat?tab=sg" <%- tab === 'sg' ? 'aria-current="page"' : '' %>>Per SG</a>
+  <a href="/peringkat?tab=lp" <%- tab === 'lp' ? 'aria-current="page"' : '' %>>Per LP</a>
+</nav>
+
+<% if (tab === 'ringkasan') { %>
+  <section class="card period">
+    <% if (s.lp && s.lp.expected !== null) { %>
+      <div class="period-row">
+        <div>
+          <p class="eyebrow">Periode LP <%= s.lp.code %></p>
+          <p class="period-dates"><%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> – <%= format.date(s.lp.endDate + 'T00:00:00+07:00') %></p>
+          <p class="muted small"><%= s.lp.daysLeft > 0 ? 'Sisa ' + s.lp.daysLeft + ' hari' : 'Periode selesai' %></p>
+        </div>
+        <div class="period-expected">
+          <strong><%= Math.round(s.lp.expected) %>%</strong>
+          <small>harus sudah dicapai hari ini</small>
+        </div>
+      </div>
+    <% } else { %>
+      <p class="eyebrow">Periode LP <%= currentUser.lpCode %></p>
+      <p class="muted small">Tanggal mulai &amp; selesai program belum diatur, jadi persentase yang seharusnya sudah dicapai belum bisa dihitung.</p>
+    <% } %>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Summary LP <%= currentUser.lpCode %></h2></div>
+    <div class="stat-grid">
+      <div class="card stat"><span class="stat-value"><%= s.members %></span><span class="stat-label">Peserta</span></div>
+      <div class="card stat"><span class="stat-value"><%= Math.round(s.score) %>%</span><span class="stat-label">Rata-rata<%= s.expected !== null ? ' · harus ' + Math.round(s.expected) + '%' : '' %></span></div>
+      <% if (s.expected !== null) { %>
+        <div class="card stat"><span class="stat-value tone-text-cs"><%= s.counts['on-track'] %></span><span class="stat-label">On track</span></div>
+        <div class="card stat"><span class="stat-value tone-text-ls"><%= s.counts.warning + s.counts.behind %></span><span class="stat-label">Tertinggal</span></div>
+      <% } %>
+    </div>
+    <div class="card report-compare">
+      <% pillars.forEach((pl) => { %>
+        <%- include('partials/bar-target', { label: pl.label, value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
+      <% }) %>
+    </div>
+  </section>
+
+  <% if (me) { %>
+    <section class="section">
+      <div class="section-head"><h2>Detail kamu</h2><%- include('partials/status-badge', { status: me.status }) %></div>
+      <div class="card"><%- include('partials/participant-detail', { p: me, pillars }) %></div>
+    </section>
+  <% } %>
+
+  <% if (s.top.length) { %>
+    <section class="section">
+      <div class="section-head"><h2>Teratas</h2></div>
+      <ol class="list ranking-list">
+        <% s.top.forEach((p) => { %>
+          <li class="list-item <%= p.id === currentUser.id ? 'is-me' : '' %>">
+            <%- include('partials/rank-badge', { rank: p.rank }) %>
+            <span class="list-main"><%= p.name %><small class="muted">SG <%= p.sgName %></small></span>
+            <strong class="rank-score"><%= Math.round(p.score) %>%</strong>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
+
+  <% if (s.attention.length) { %>
+    <section class="section">
+      <div class="section-head"><h2>Perlu perhatian</h2></div>
+      <ol class="list ranking-list">
+        <% s.attention.forEach((p) => { %>
+          <li class="list-item">
+            <span class="list-main"><a href="/peringkat?tab=individu&buka=<%= p.id %>#peserta-<%= p.id %>"><%= p.name %></a><small class="muted">SG <%= p.sgName %> · <%= Math.round(p.score) %>% dari harus <%= Math.round(p.expected) %>%</small></span>
+            <%- include('partials/status-badge', { status: p.status }) %>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
+
+<% } else if (tab === 'individu') { %>
+  <div class="chips chips-wrap">
+    <a class="chip <%= sgFilter === null ? 'is-active' : '' %>" href="/peringkat?tab=individu">Semua LP <%= currentUser.lpCode %></a>
+    <% board.groups.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((g) => { %>
+      <a class="chip <%= sgFilter === g.id ? 'is-active' : '' %>" href="/peringkat?tab=individu&sg=<%= g.id %>"><%= g.name %></a>
+    <% }) %>
+  </div>
+  <% if (individuals.length === 0) { %>
+    <p class="empty">Belum ada peserta di sini.</p>
+  <% } else { %>
+    <p class="muted small">Ketuk nama untuk melihat detail: sebelumnya, deklarasi, sekarang dan persentase.</p>
+    <div class="stack ranking-list">
+      <% individuals.forEach((p) => { %>
+        <details class="card person <%= p.isMe ? 'is-me' : '' %>" id="peserta-<%= p.id %>" <%= openId === p.id ? 'open' : '' %>>
+          <summary>
+            <%- include('partials/rank-badge', { rank: p.rank }) %>
+            <span class="list-main">
+              <%= p.name %><%= p.isMe ? ' (kamu)' : '' %>
+              <small class="muted">SG <%= p.sgName %> · PPG <%= Math.round(p.breakdown.ppg) %> · Enr <%= Math.round(p.breakdown.enrollment) %> · CS <%= Math.round(p.breakdown.cs) %> · LS <%= Math.round(p.breakdown.ls) %></small>
+              <%- include('partials/status-badge', { status: p.status }) %>
+            </span>
+            <strong class="rank-score"><%= Math.round(p.score) %>%</strong>
+          </summary>
+          <%- include('partials/participant-detail', { p, pillars }) %>
+        </details>
+      <% }) %>
+    </div>
+  <% } %>
+
+<% } else if (tab === 'sg') { %>
+  <div class="stack">
+    <% board.groups.forEach((g) => { %>
+      <%- include('partials/group-card', { g, pillars, href: '/peringkat?tab=individu&sg=' + g.id, subtitle: g.members + ' peserta' }) %>
+    <% }) %>
+  </div>
+
+<% } else { %>
+  <div class="stack">
+    <% board.lps.forEach((lp) => { %>
+      <%- include('partials/group-card', { g: lp, pillars, href: null, subtitle: lp.members + ' peserta · ' + lp.groups + ' SG aktif' + (lp.startDate ? ' · ' + format.date(lp.startDate + 'T00:00:00+07:00') + ' – ' + format.date(lp.endDate + 'T00:00:00+07:00') : '') }) %>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>
