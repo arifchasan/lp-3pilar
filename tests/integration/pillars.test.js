@@ -8,6 +8,25 @@ async function ppgs() {
 describe('PPG', () => {
   beforeEach(resetDatabase);
 
+  it('accepts rupiah values up to trillions with thousand separators', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/ppg', {
+      title: 'Omzet usaha',
+      metric_type: 'increase',
+      unit: 'Rp',
+      start_value: '0',
+      target_value: 'Rp 2.000.000.000.000',
+    });
+    const [ppg] = await ppgs();
+    expect(Number(ppg.target_value)).toBe(2e12);
+
+    await post(client, `/ppg/${ppg.id}/progress`, { value: '1.500.000.000.000' });
+    const [updated] = await ppgs();
+    expect(Number(updated.current_value)).toBe(1.5e12);
+    expect((await client.get(`/ppg/${ppg.id}`)).text).toContain('1.500.000.000.000');
+  });
+
   it('tracks decrease, increase and percent goals and limits to 3 active', async () => {
     const client = agent();
     await signIn(client);

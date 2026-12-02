@@ -6,6 +6,9 @@ const ppgRepository = require('../repositories/ppgRepository');
 const { ppgProgress } = require('../utils/progress');
 const { requireNumber, requireText, optionalText } = require('../utils/input');
 
+// Up to 1.000 triliun (e.g. revenue in rupiah); the columns are DECIMAL(18, 2).
+const VALUE_LIMIT = { min: -1e15, max: 1e15 };
+
 const METRIC_TYPES = Object.freeze({
   percent: { label: 'Persentase', hint: 'Isi langsung 0–100%' },
   increase: { label: 'Nilai naik', hint: 'Mis. menulis buku bab 0 → 18' },
@@ -52,8 +55,8 @@ function parseDefinition(input) {
   }
 
   const unit = optionalText(input.unit, 30);
-  const startValue = requireNumber(input.start_value, 'Nilai awal');
-  const targetValue = requireNumber(input.target_value, 'Target');
+  const startValue = requireNumber(input.start_value, 'Nilai awal', VALUE_LIMIT);
+  const targetValue = requireNumber(input.target_value, 'Target', VALUE_LIMIT);
   if (metricType === 'increase' && targetValue <= startValue) {
     throw ApiError.badRequest('Untuk PPG naik, target harus lebih besar dari nilai awal');
   }
@@ -81,7 +84,7 @@ async function updateDetails(userId, id, input) {
   let targetValue = Number(ppg.target_value);
   if (ppg.metric_type !== 'percent') {
     unit = optionalText(input.unit, 30);
-    targetValue = requireNumber(input.target_value, 'Target');
+    targetValue = requireNumber(input.target_value, 'Target', VALUE_LIMIT);
     const start = Number(ppg.start_value);
     if (ppg.metric_type === 'increase' && targetValue <= start) {
       throw ApiError.badRequest('Target harus lebih besar dari nilai awal');
@@ -104,7 +107,7 @@ function validateValue(ppg, rawValue) {
   if (ppg.metric_type === 'percent') {
     return requireNumber(rawValue, 'Persentase', { min: 0, max: 100 });
   }
-  return requireNumber(rawValue, 'Nilai', { min: -1e8, max: 1e8 });
+  return requireNumber(rawValue, 'Nilai', VALUE_LIMIT);
 }
 
 async function recordValue(userId, id, rawValue, { note = null, source = 'manual' } = {}) {
