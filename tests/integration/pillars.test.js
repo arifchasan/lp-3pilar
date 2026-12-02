@@ -24,7 +24,21 @@ describe('PPG', () => {
     await post(client, `/ppg/${ppg.id}/progress`, { value: '1.500.000.000.000' });
     const [updated] = await ppgs();
     expect(Number(updated.current_value)).toBe(1.5e12);
-    expect((await client.get(`/ppg/${ppg.id}`)).text).toContain('1.500.000.000.000');
+    const detail = (await client.get(`/ppg/${ppg.id}`)).text;
+    expect(detail).toContain('1.500.000.000.000');
+    expect(detail).toContain('name="start_value" value="0"');
+    expect(detail).toContain('name="target_value" value="2.000.000.000.000"');
+
+    // The start value can be corrected from "Ubah detail PPG".
+    await post(client, `/ppg/${ppg.id}`, {
+      title: 'Omzet usaha',
+      unit: 'Rp',
+      start_value: '500.000.000.000',
+      target_value: '2.000.000.000.000',
+    });
+    const [edited] = await ppgs();
+    expect(Number(edited.start_value)).toBe(5e11);
+    expect(Number(edited.target_value)).toBe(2e12);
   });
 
   it('tracks decrease, increase and percent goals and limits to 3 active', async () => {

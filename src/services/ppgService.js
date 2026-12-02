@@ -81,22 +81,27 @@ async function updateDetails(userId, id, input) {
   const ppg = await getForUser(userId, id);
   const title = requireText(input.title, 'Judul PPG', { min: 3, max: 160 });
   let unit = ppg.unit;
+  let startValue = Number(ppg.start_value);
   let targetValue = Number(ppg.target_value);
   if (ppg.metric_type !== 'percent') {
     unit = optionalText(input.unit, 30);
+    if (input.start_value !== undefined) {
+      startValue = requireNumber(input.start_value, 'Nilai awal', VALUE_LIMIT);
+    }
     targetValue = requireNumber(input.target_value, 'Target', VALUE_LIMIT);
-    const start = Number(ppg.start_value);
-    if (ppg.metric_type === 'increase' && targetValue <= start) {
+    if (ppg.metric_type === 'increase' && targetValue <= startValue) {
       throw ApiError.badRequest('Target harus lebih besar dari nilai awal');
     }
-    if (ppg.metric_type === 'decrease' && targetValue >= start) {
+    if (ppg.metric_type === 'decrease' && targetValue >= startValue) {
       throw ApiError.badRequest('Target harus lebih kecil dari nilai awal');
     }
   }
-  const achieved = ppgProgress({ ...ppg, target_value: targetValue }) >= 100;
+  const achieved =
+    ppgProgress({ ...ppg, start_value: startValue, target_value: targetValue }) >= 100;
   await ppgRepository.updateDetails(id, {
     title,
     unit,
+    startValue,
     targetValue,
     achievedAt: achieved ? ppg.achieved_at || new Date() : null,
   });

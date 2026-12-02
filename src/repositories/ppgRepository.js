@@ -53,10 +53,11 @@ async function create(ppg) {
   return result.insertId;
 }
 
-async function updateDetails(id, { title, unit, targetValue, achievedAt }) {
+async function updateDetails(id, { title, unit, startValue, targetValue, achievedAt }) {
   await database.execute(
-    'UPDATE ppgs SET title = ?, unit = ?, target_value = ?, achieved_at = ? WHERE id = ?',
-    [title, unit, targetValue, achievedAt, id],
+    `UPDATE ppgs SET title = ?, unit = ?, start_value = ?, target_value = ?, achieved_at = ?
+     WHERE id = ?`,
+    [title, unit, startValue, targetValue, achievedAt, id],
   );
 }
 
