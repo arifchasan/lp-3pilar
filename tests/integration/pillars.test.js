@@ -41,6 +41,34 @@ describe('PPG', () => {
     expect(Number(edited.target_value)).toBe(2e12);
   });
 
+  it('edits the details of every PPG type, including its type', async () => {
+    const client = agent();
+    await signIn(client);
+    await post(client, '/ppg', { title: 'Proyek kantor', metric_type: 'percent' });
+    const [ppg] = await ppgs();
+
+    const page = (await client.get(`/ppg/${ppg.id}`)).text;
+    expect(page).toContain('Ubah detail PPG');
+    expect(page).toContain('name="metric_type" value="increase"');
+
+    await post(client, `/ppg/${ppg.id}`, {
+      title: 'Klien baru',
+      metric_type: 'increase',
+      start_value: '2',
+      target_value: '12',
+      unit: 'klien',
+    });
+    const [edited] = await ppgs();
+    expect(edited).toMatchObject({ title: 'Klien baru', metric_type: 'increase', unit: 'klien' });
+    expect(Number(edited.start_value)).toBe(2);
+    expect(Number(edited.target_value)).toBe(12);
+
+    await post(client, `/ppg/${ppg.id}`, { title: 'Proyek kantor', metric_type: 'percent' });
+    const [back] = await ppgs();
+    expect(back.metric_type).toBe('percent');
+    expect(Number(back.target_value)).toBe(100);
+  });
+
   it('tracks decrease, increase and percent goals and limits to 3 active', async () => {
     const client = agent();
     await signIn(client);

@@ -103,7 +103,13 @@ const ppgCreate = formAction(async (req) => {
 const ppgShow = asyncHandler(async (req, res) => {
   const ppg = await ppgService.getForUser(req.user.id, parseId(req.params.id));
   const history = await ppgService.history(ppg.id);
-  res.render('ppg/show', { pageTitle: ppg.title, ppg, history, values: takeFormValues(req) });
+  res.render('ppg/show', {
+    pageTitle: ppg.title,
+    ppg,
+    history,
+    values: takeFormValues(req),
+    metricTypes: ppgService.METRIC_TYPES,
+  });
 });
 
 const ppgProgress = formAction(async (req) => {

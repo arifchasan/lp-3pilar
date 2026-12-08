@@ -60,19 +60,19 @@
 </section>
 
 <% if (!ppg.archived_at) { %>
-  <details class="card disclosure">
+  <details class="card disclosure" <%= Object.keys(values).length ? 'open' : '' %>>
     <summary>Ubah detail PPG</summary>
-    <form method="post" action="/ppg/<%= ppg.id %>" class="form">
+    <form method="post" action="/ppg/<%= ppg.id %>" class="form" data-ppg-form>
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <input type="hidden" name="_back" value="/ppg/<%= ppg.id %>" />
-      <label class="field"><span class="field-label">Judul</span><input type="text" name="title" maxlength="160" value="<%= ppg.title %>" required /></label>
-      <% if (ppg.metric_type !== 'percent') { %>
-        <div class="field-row">
-          <label class="field"><span class="field-label">Nilai awal</span><input type="text" inputmode="decimal" name="start_value" value="<%= format.number(ppg.start_value) %>" required /></label>
-          <label class="field"><span class="field-label">Target</span><input type="text" inputmode="decimal" name="target_value" value="<%= format.number(ppg.target_value) %>" required /></label>
-        </div>
-        <label class="field"><span class="field-label">Satuan</span><input type="text" name="unit" maxlength="30" value="<%= ppg.unit || '' %>" /></label>
-      <% } %>
+      <% const editValues = Object.keys(values).length ? values : {
+           title: ppg.title,
+           metric_type: ppg.metric_type,
+           start_value: ppg.metric_type === 'percent' ? '' : format.number(ppg.start_value),
+           target_value: ppg.metric_type === 'percent' ? '' : format.number(ppg.target_value),
+           unit: ppg.metric_type === 'percent' ? '' : ppg.unit || '',
+         }; %>
+      <%- include('fields', { values: editValues, metricTypes }) %>
       <button class="button button-ghost button-block" type="submit">Simpan perubahan</button>
     </form>
   </details>

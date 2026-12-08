@@ -77,32 +77,34 @@ async function create(userId, input) {
   return getForUser(userId, id);
 }
 
+/**
+ * Edits any PPG's definition: title, measurement type, start value, target and
+ * unit. Fields left out keep their current value. Switching to a percentage
+ * keeps the current value within 0–100.
+ */
 async function updateDetails(userId, id, input) {
   const ppg = await getForUser(userId, id);
-  const title = requireText(input.title, 'Judul PPG', { min: 3, max: 160 });
-  let unit = ppg.unit;
-  let startValue = Number(ppg.start_value);
-  let targetValue = Number(ppg.target_value);
-  if (ppg.metric_type !== 'percent') {
-    unit = optionalText(input.unit, 30);
-    if (input.start_value !== undefined) {
-      startValue = requireNumber(input.start_value, 'Nilai awal', VALUE_LIMIT);
-    }
-    targetValue = requireNumber(input.target_value, 'Target', VALUE_LIMIT);
-    if (ppg.metric_type === 'increase' && targetValue <= startValue) {
-      throw ApiError.badRequest('Target harus lebih besar dari nilai awal');
-    }
-    if (ppg.metric_type === 'decrease' && targetValue >= startValue) {
-      throw ApiError.badRequest('Target harus lebih kecil dari nilai awal');
-    }
-  }
+  const keep = (key, current) => (input[key] === undefined ? current : input[key]);
+  const definition = parseDefinition({
+    title: input.title,
+    metric_type: keep('metric_type', ppg.metric_type),
+    unit: keep('unit', ppg.unit),
+    start_value: keep('start_value', String(ppg.start_value)),
+    target_value: keep('target_value', String(ppg.target_value)),
+  });
+  let currentValue = Number(ppg.current_value);
+  if (definition.metricType === 'percent') currentValue = Math.min(100, Math.max(0, currentValue));
+
   const achieved =
-    ppgProgress({ ...ppg, start_value: startValue, target_value: targetValue }) >= 100;
+    ppgProgress({
+      metric_type: definition.metricType,
+      start_value: definition.startValue,
+      target_value: definition.targetValue,
+      current_value: currentValue,
+    }) >= 100;
   await ppgRepository.updateDetails(id, {
-    title,
-    unit,
-    startValue,
-    targetValue,
+    ...definition,
+    currentValue,
     achievedAt: achieved ? ppg.achieved_at || new Date() : null,
   });
   return getForUser(userId, id);
