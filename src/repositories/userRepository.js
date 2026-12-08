@@ -2,7 +2,7 @@
 
 const database = require('../config/database');
 
-const SELECT = `SELECT u.id, u.email, u.name, u.lp_id, u.sg_id, u.enroll_target, u.ls_target_books, u.onboarded_at,
+const SELECT = `SELECT u.id, u.email, u.name, u.must_change_password, u.lp_id, u.sg_id, u.enroll_target, u.ls_target_books, u.onboarded_at,
     u.last_login_at, u.created_at,
     u.updated_at, l.code AS lp_code, s.name AS sg_name
   FROM users u
@@ -34,8 +34,20 @@ async function findPasswordHash(id) {
   return rows[0]?.password_hash || null;
 }
 
+/** Stores a password the participant chose themselves. */
 async function setPasswordHash(id, passwordHash) {
-  await database.execute('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+  await database.execute(
+    'UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?',
+    [passwordHash, id],
+  );
+}
+
+/** Stores a password set by a coordinator: the participant must replace it. */
+async function resetPasswordHash(id, passwordHash) {
+  await database.execute(
+    'UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?',
+    [passwordHash, id],
+  );
 }
 
 /** Clears a password so the participant creates a new one at the next sign-in. */
@@ -93,6 +105,7 @@ module.exports = {
   create,
   findPasswordHash,
   setPasswordHash,
+  resetPasswordHash,
   clearPasswordByEmail,
   touchLogin,
   updateName,

@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<section class="auth">
+  <p class="eyebrow">Khusus koordinator</p>
+  <h1 class="auth-title">Reset password.</h1>
+  <p class="auth-lead">Password peserta akan menjadi <strong><%= resetPassword %></strong>. Saat masuk berikutnya, peserta wajib membuat password baru.</p>
+
+  <form method="post" action="/dapur-lp201" class="auth-form" autocomplete="off" novalidate data-confirm="Reset password peserta ini ke <%= resetPassword %>?">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <label class="field">
+      <span class="field-label">Email peserta</span>
+      <input type="email" name="email" value="<%= values.email || '' %>" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="nama@email.com" required autofocus <%= formError ? 'aria-invalid=true' : '' %> />
+    </label>
+    <% if (!unlocked) { %>
+      <label class="field">
+        <span class="field-label">PIN dapur</span>
+        <input type="password" name="pin" inputmode="numeric" autocomplete="off" required />
+      </label>
+    <% } %>
+    <% if (formError) { %><p class="field-error" role="alert"><%= formError %></p><% } %>
+    <button type="submit" class="button button-block button-lg">Reset password</button>
+  </form>
+  <% if (unlocked) { %><p class="auth-foot muted small">PIN sudah dimasukkan untuk 30 menit.</p><% } %>
+</section>
+<%- include('partials/footer') %>

@@ -8,6 +8,7 @@ const env = require('../config/env');
 
 const SENSITIVE_KEYS = new Set([
   'password',
+  'pin',
   'passwordhash',
   'password_hash',
   'newpassword',

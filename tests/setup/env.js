@@ -12,3 +12,4 @@ process.env.RATE_LIMIT_API_MAX = '10000';
 process.env.DB_NAME = process.env.TEST_DB_NAME || 'tigapilar_test';
 process.env.DB_CONNECTION_LIMIT = '5';
 process.env.OPENAI_API_KEY = '';
+process.env.DAPUR_PIN = 'pin-dapur-test';

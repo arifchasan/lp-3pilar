@@ -180,6 +180,9 @@ if (errors.length > 0) {
 
 const { version } = require('../../package.json');
 
+// Halaman reset password koordinator (/dapur-lp201). Kosong = halaman mati (404).
+const dapurPin = readString('DAPUR_PIN', { fallback: '', min: 6, max: 200 });
+
 module.exports = Object.freeze({
   warnings,
   nodeEnv,
@@ -235,6 +238,11 @@ module.exports = Object.freeze({
     baseUrl: openaiBaseUrl.replace(/\/$/, ''),
     timeoutMs: openaiTimeoutMs,
     enabled: Boolean(openaiApiKey),
+  },
+  dapur: {
+    pin: dapurPin,
+    enabled: Boolean(dapurPin),
+    resetPassword: '12345678',
   },
   program: {
     csTargetHours,

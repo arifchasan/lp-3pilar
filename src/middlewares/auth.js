@@ -25,6 +25,7 @@ function toPublicUser(row) {
     enrollTarget: row.enroll_target,
     lsTargetBooks: row.ls_target_books,
     onboarded: Boolean(row.onboarded_at),
+    mustChangePassword: Boolean(row.must_change_password),
   };
 }
 
@@ -62,6 +63,12 @@ function requireGroup(req, res, next) {
 function requireOnboarded(req, res, next) {
   if (!req.user || req.user.onboarded) return next();
   return res.redirect('/mulai');
+}
+
+/** A password reset by a coordinator must be replaced before anything else. */
+function requirePasswordChange(req, res, next) {
+  if (!req.user || !req.user.mustChangePassword) return next();
+  return res.redirect('/ganti-sandi');
 }
 
 function requireGuest(req, res, next) {
@@ -104,6 +111,7 @@ module.exports = {
   requireGuest,
   requireGroup,
   requireOnboarded,
+  requirePasswordChange,
   establishSession,
   destroySession,
   saveSession,

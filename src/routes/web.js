@@ -5,11 +5,13 @@ const authController = require('../controllers/authController');
 const page = require('../controllers/pageController');
 const onboarding = require('../controllers/onboardingController');
 const report = require('../controllers/reportController');
+const dapur = require('../controllers/dapurController');
 const {
   requireAuth,
   requireGuest,
   requireGroup,
   requireOnboarded,
+  requirePasswordChange,
 } = require('../middlewares/auth');
 const { authLimiter, writeLimiter } = require('../middlewares/rateLimiters');
 
@@ -27,9 +29,20 @@ router.get('/masuk/nama', requireGuest, authController.showName);
 router.post('/masuk/nama', authLimiter, requireGuest, authController.submitName);
 router.post('/keluar', requireAuth, authController.logout);
 
+// Koordinator: reset password peserta. Butuh DAPUR_PIN di .env; tanpa PIN tidak ada.
+router.get('/dapur-lp201', dapur.dapurHeaders, dapur.show);
+router.post('/dapur-lp201', authLimiter, dapur.dapurHeaders, dapur.submit);
+
 // Everything below needs a signed-in participant (unknown /api paths fall through to a JSON 404).
 router.use((req, res, next) =>
   req.originalUrl.startsWith('/api/') ? next() : requireAuth(req, res, next),
+);
+
+// Password yang direset koordinator wajib diganti dulu.
+router.get('/ganti-sandi', authController.showChangePassword);
+router.post('/ganti-sandi', authLimiter, authController.submitChangePassword);
+router.use((req, res, next) =>
+  req.originalUrl.startsWith('/api/') ? next() : requirePasswordChange(req, res, next),
 );
 
 // Peserta lama yang belum punya LP/SG wajib melengkapinya dulu.

@@ -1,5 +1,6 @@
 'use strict';
 
+const env = require('../config/env');
 const userRepository = require('../repositories/userRepository');
 const groupService = require('../services/groupService');
 const asyncHandler = require('../utils/asyncHandler');
@@ -85,6 +86,7 @@ const submitPassword = asyncHandler(async (req, res) => {
 
   await userRepository.touchLogin(user.id);
   await establishSession(req, user);
+  if (user.must_change_password) return res.redirect('/ganti-sandi');
   req.setFlash('success', `Selamat datang kembali, ${user.name.split(' ')[0]}!`);
   return res.redirect('/');
 });
@@ -169,6 +171,37 @@ const submitSetup = asyncHandler(async (req, res) => {
   }
 });
 
+function renderChangePassword(res, { formError = null, status = 200 } = {}) {
+  res.status(status).render('auth/change-password', {
+    pageTitle: 'Buat password baru',
+    bodyClass: 'is-auth',
+    formError,
+  });
+}
+
+/** After a coordinator reset, the participant replaces the temporary password. */
+function showChangePassword(req, res) {
+  if (!req.user.mustChangePassword) return res.redirect('/');
+  return renderChangePassword(res);
+}
+
+const submitChangePassword = asyncHandler(async (req, res) => {
+  if (!req.user.mustChangePassword) return res.redirect('/');
+  let password;
+  try {
+    password = requireNewPassword(req.body.password, req.body.password_confirm);
+    if (password === env.dapur.resetPassword) {
+      throw ApiError.badRequest('Pakai password lain, bukan password reset.');
+    }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return renderChangePassword(res, { formError: error.message, status: 422 });
+  }
+  await userRepository.setPasswordHash(req.user.id, await hashPassword(password));
+  req.setFlash('success', `Password baru tersimpan. Selamat datang, ${req.user.firstName}!`);
+  return res.redirect('/');
+});
+
 const logout = asyncHandler(async (req, res) => {
   await destroySession(req, res);
   res.redirect('/masuk');
@@ -183,5 +216,7 @@ module.exports = {
   submitName,
   showSetup,
   submitSetup,
+  showChangePassword,
+  submitChangePassword,
   logout,
 };
