@@ -124,6 +124,18 @@ describe('100 Hours Game', () => {
     expect(after).toHaveLength(3);
   });
 
+  it('takes any number of lines and long text', async () => {
+    const ana = agent();
+    await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
+    const many = Array.from({ length: 40 }, (_, i) => `Langkah ${i + 1}`);
+    const long = 'Ngobrol panjang dengan keluarga '.repeat(10).trim();
+    await post(ana, `${URL}/isi`, { kind: 'ips', title: [...many, long].join('\n') });
+    const items = await db.execute('SELECT title FROM game_items ORDER BY id');
+    expect(items).toHaveLength(41);
+    expect(items[40].title).toBe(long);
+    expect(long.length).toBeGreaterThan(160);
+  });
+
   it('groups items by WIB day as dd-mm-yyyy, newest first', async () => {
     const ana = agent();
     await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');

@@ -30,7 +30,7 @@
         <form method="post" action="/100-hour-game/isi" class="game-add">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
           <input type="hidden" name="kind" value="<%= k.key %>" />
-          <textarea name="title" rows="1" maxlength="4000" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>, satu baris satu isian" data-autogrow></textarea>
+          <textarea name="title" rows="1" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>, satu baris satu isian" data-autogrow></textarea>
           <button class="button" type="submit" aria-label="Tambah <%= k.short %>"><%- include('../partials/icon', { name: 'plus' }) %></button>
         </form>
         <p class="muted small game-add-hint"><%= k.hint %>. Banyak sekaligus? Satu per baris.</p>
@@ -134,7 +134,7 @@
     <ul class="member-list">
       <% members.forEach((p) => { %>
         <li>
-          <span class="member-name"><%= p.name %><%= p.id === currentUser.id ? ' (kamu)' : '' %></span>
+          <span class="member-name" title="<%= p.name %>"><span class="member-name-text"><%= p.name %></span><% if (p.id === currentUser.id) { %><span class="muted"> (kamu)</span><% } %></span>
           <span class="member-counts">
             <% kinds.forEach((k) => { const c = p.counts[k.key]; %>
               <span title="<%= k.label %>: selesai / rencana"><small><%= k.key === 'action' ? 'AS' : k.key === 'ips' ? 'IPS' : 'Enr' %></small> <strong><%= c.done %></strong><span class="muted">/<%= c.planned %></span></span>

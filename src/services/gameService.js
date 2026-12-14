@@ -249,8 +249,6 @@ async function saveTargets(user, input) {
   return targets;
 }
 
-const MAX_ITEMS_PER_ADD = 30;
-
 /** Adds one item per non-empty line, so several can be written at once. */
 async function addItem(userId, input) {
   const kind = ITEM_KINDS.find((k) => k.key === input.kind);
@@ -260,10 +258,7 @@ async function addItem(userId, input) {
     .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
     .filter(Boolean);
   if (lines.length === 0) throw ApiError.badRequest(`${kind.short} wajib diisi`);
-  if (lines.length > MAX_ITEMS_PER_ADD) {
-    throw ApiError.badRequest(`Maksimal ${MAX_ITEMS_PER_ADD} isian sekaligus`);
-  }
-  const titles = lines.map((line) => requireText(line, kind.short, { min: 2, max: 160 }));
+  const titles = lines.map((line) => requireText(line, kind.short, { min: 2, max: Infinity }));
   for (const title of titles) await gameRepository.createItem(userId, kind.key, title);
   return { kind, titles };
 }

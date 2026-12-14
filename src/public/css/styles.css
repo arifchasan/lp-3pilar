@@ -3299,15 +3299,28 @@ body.is-report .board-grid {
 
 .member-list li {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
   font-size: 0.88rem;
 }
 
+.member-name {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Long names end in "…" so the counts stay on the same line. */
+.member-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .member-counts {
+  flex: none;
   display: flex;
   gap: 10px;
   font-variant-numeric: tabular-nums;
