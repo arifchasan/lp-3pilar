@@ -14,7 +14,7 @@ const show = asyncHandler(async (req, res) => {
   const user = req.user;
   const [board, kinds, members] = await Promise.all([
     gameService.board(user.lpId),
-    gameService.itemsFor(user.id),
+    gameService.itemsFor(user),
     gameService.membersOf(user.sgId, user.lpId),
   ]);
   const now = new Date();
@@ -70,7 +70,7 @@ const itemCreate = formAction(async (req) => {
 
 const itemDone = formAction(async (req) => {
   const item = await gameService.setItemDone(
-    req.user.id,
+    req.user,
     parseId(req.params.id),
     req.body.done === '1',
   );
@@ -78,7 +78,7 @@ const itemDone = formAction(async (req) => {
 }, BASE);
 
 const itemDelete = formAction(async (req) => {
-  const item = await gameService.removeItem(req.user.id, parseId(req.params.id));
+  const item = await gameService.removeItem(req.user, parseId(req.params.id));
   return { message: `"${item.title}" dihapus.`, redirect: `${BASE}#isi-${item.kind}` };
 }, BASE);
 

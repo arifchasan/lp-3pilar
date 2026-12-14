@@ -37,6 +37,8 @@
 
         <% if (k.items.length === 0) { %>
           <p class="muted small game-empty">Belum ada isian. Tulis di atas, lalu ketuk setelah selesai.</p>
+        <% } else if (k.shared) { %>
+          <p class="muted small game-mine">List SG <strong><%= k.done %></strong>/<%= k.items.length %> selesai · ketuk untuk centang</p>
         <% } else { %>
           <p class="muted small game-mine">Punyamu <strong><%= k.done %></strong>/<%= k.items.length %> selesai · ketuk untuk centang</p>
         <% } %>
@@ -51,7 +53,7 @@
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                     <input type="hidden" name="done" value="<%= item.done ? '0' : '1' %>" />
                     <button type="submit" class="game-chip-toggle" aria-pressed="<%= item.done %>" title="<%= item.done ? 'Selesai ' + format.dateTime(item.done_at) + ' · ketuk untuk batal' : 'Ketuk jika sudah selesai' %>">
-                      <span class="game-chip-box" aria-hidden="true"><%= item.done ? '✓' : '' %></span><%= item.title %>
+                      <span class="game-chip-box" aria-hidden="true"><%= item.done ? '✓' : '' %></span><span class="game-chip-text"><%= item.title %><% if (k.shared) { %> <small class="game-chip-by">· <%= item.mine ? 'kamu' : item.author_name %></small><% } %></span>
                     </button>
                   </form>
                   <form method="post" action="/100-hour-game/isi/<%= item.id %>/hapus" data-confirm="Hapus &quot;<%= item.title %>&quot;?">
@@ -63,6 +65,27 @@
             </ul>
           </div>
         <% }) %>
+
+        <% if (k.key === 'ips') { %>
+          <details class="game-peers">
+            <summary>IPS anggota lain <span class="muted">(<%= k.peers.length %> orang)</span></summary>
+            <% if (k.peers.length === 0) { %>
+              <p class="muted small">Belum ada anggota lain yang menulis IPS.</p>
+            <% } %>
+            <% k.peers.forEach((p) => { %>
+              <div class="game-day">
+                <h4 class="game-day-head"><span class="game-peer-name"><%= p.name %></span><span class="muted"><%= p.done %>/<%= p.items.length %></span></h4>
+                <ul class="game-chips">
+                  <% p.items.forEach((item) => { %>
+                    <li class="game-chip is-readonly <%= item.done ? 'is-done' : '' %>">
+                      <span class="game-chip-toggle"><span class="game-chip-box" aria-hidden="true"><%= item.done ? '✓' : '' %></span><%= item.title %></span>
+                    </li>
+                  <% }) %>
+                </ul>
+              </div>
+            <% }) %>
+          </details>
+        <% } %>
       </article>
     <% }) %>
   </section>

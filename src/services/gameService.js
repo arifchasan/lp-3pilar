@@ -27,7 +27,7 @@ const ITEM_KINDS = [
     column: 'ips',
     label: 'IPS',
     short: 'IPS',
-    hint: 'Interpersonal service: melayani orang lain',
+    hint: 'Interpersonal service: melayani orang lain. Anggota SG bisa melihat list-mu',
     placeholder: 'mis. bantu angkat galon',
   },
   {
@@ -35,7 +35,8 @@ const ITEM_KINDS = [
     column: 'enrollments',
     label: 'Enrollment',
     short: 'Enrollment',
-    hint: 'Nama orang yang akan kamu approach',
+    shared: true,
+    hint: 'Nama orang yang akan di-approach. List bersama: semua anggota SG bisa isi dan centang',
     placeholder: 'mis. Deny (teman kantor)',
   },
 ];
@@ -203,17 +204,42 @@ function groupByDay(items, today) {
     );
 }
 
-/** The signed-in member's own items, grouped by kind and then by day. */
-async function itemsFor(userId, now = new Date()) {
-  const items = (await gameRepository.listItemsForUser(userId)).map(decorateItem);
+/**
+ * Items on the member's page, by kind and then by day. Action steps and IPS are the
+ * member's own; IPS of the other SG members come along read-only as `peers`.
+ * Enrollment is one list for the whole SG.
+ */
+async function itemsFor(user, now = new Date()) {
+  const [own, shared] = await Promise.all([
+    gameRepository.listItemsForUser(user.id),
+    gameRepository.listSharedItemsForSg(user.sgId),
+  ]);
   const today = dayLabel(now);
+  const mark = (item) => ({ ...decorateItem(item), mine: item.user_id === user.id });
   return ITEM_KINDS.map((kind) => {
-    const ofKind = items.filter((i) => i.kind === kind.key);
+    const items = kind.shared
+      ? shared.filter((i) => i.kind === kind.key).map(mark)
+      : own.filter((i) => i.kind === kind.key).map(decorateItem);
+    let peers = [];
+    if (kind.key === 'ips') {
+      const byMember = new Map();
+      for (const item of shared) {
+        if (item.kind !== 'ips' || item.user_id === user.id) continue;
+        if (!byMember.has(item.user_id)) {
+          byMember.set(item.user_id, { name: item.author_name, items: [] });
+        }
+        byMember.get(item.user_id).items.push(decorateItem(item));
+      }
+      peers = [...byMember.values()]
+        .map((p) => ({ ...p, done: p.items.filter((i) => i.done).length }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
     return {
       ...kind,
-      items: ofKind,
-      days: groupByDay(ofKind, today),
-      done: ofKind.filter((i) => i.done).length,
+      items,
+      days: groupByDay(items, today),
+      done: items.filter((i) => i.done).length,
+      peers,
     };
   });
 }
@@ -263,20 +289,25 @@ async function addItem(userId, input) {
   return { kind, titles };
 }
 
-async function findItem(userId, id) {
-  const item = await gameRepository.findItem(id, userId);
-  if (!item) throw ApiError.notFound('Isian tidak ditemukan');
+/** Own items, plus enrollment written by anyone in the same SG. */
+async function findItem(user, id) {
+  const item = await gameRepository.findItem(id);
+  const allowed =
+    item &&
+    (item.user_id === user.id ||
+      (ITEM_KINDS.find((k) => k.key === item.kind)?.shared && item.sg_id === user.sgId));
+  if (!allowed) throw ApiError.notFound('Isian tidak ditemukan');
   return item;
 }
 
-async function setItemDone(userId, id, done) {
-  const item = await findItem(userId, id);
+async function setItemDone(user, id, done) {
+  const item = await findItem(user, id);
   await gameRepository.setItemDone(item.id, Boolean(done));
   return item;
 }
 
-async function removeItem(userId, id) {
-  const item = await findItem(userId, id);
+async function removeItem(user, id) {
+  const item = await findItem(user, id);
   await gameRepository.removeItem(item.id);
   return item;
 }

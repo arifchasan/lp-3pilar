@@ -57,10 +57,24 @@ async function listItemsForUser(userId) {
   );
 }
 
-async function findItem(id, userId) {
+/** IPS and enrollment items of everyone in an SG, with who wrote them. */
+async function listSharedItemsForSg(sgId) {
+  return database.execute(
+    `SELECT i.id, i.user_id, i.kind, i.title, i.done_at, i.created_at, u.name AS author_name
+     FROM game_items i JOIN users u ON u.id = i.user_id
+     WHERE u.sg_id = ? AND i.kind IN ('ips', 'enroll')
+     ORDER BY i.created_at, i.id`,
+    [sgId],
+  );
+}
+
+/** An item with its author's SG, so the caller can decide who may change it. */
+async function findItem(id) {
   const rows = await database.execute(
-    'SELECT id, kind, title, done_at FROM game_items WHERE id = ? AND user_id = ? LIMIT 1',
-    [id, userId],
+    `SELECT i.id, i.user_id, i.kind, i.title, i.done_at, u.sg_id
+     FROM game_items i JOIN users u ON u.id = i.user_id
+     WHERE i.id = ? LIMIT 1`,
+    [id],
   );
   return rows[0] || null;
 }
@@ -119,6 +133,7 @@ module.exports = {
   saveTargets,
   listItemsForLp,
   listItemsForUser,
+  listSharedItemsForSg,
   findItem,
   createItem,
   setItemDone,

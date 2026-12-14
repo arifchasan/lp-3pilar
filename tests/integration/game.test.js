@@ -158,19 +158,56 @@ describe('100 Hours Game', () => {
     expect(section).not.toContain('13-12-2026');
   });
 
-  it('keeps items private to their owner', async () => {
+  it('keeps action steps and IPS changeable by their owner only', async () => {
     const ana = agent();
     await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
     const budi = agent();
     await signIn(budi, 'budi@example.com', 'Budi', 'Avengers');
-    await post(ana, `${URL}/isi`, { kind: 'enroll', title: 'Deny' });
+    await post(ana, `${URL}/isi`, { kind: 'action', title: 'Lari pagi' });
+    await post(ana, `${URL}/isi`, { kind: 'ips', title: 'Bantu ibu kos' });
+
+    for (const item of await db.execute('SELECT id FROM game_items')) {
+      await post(budi, `${URL}/isi/${item.id}/selesai`, { done: '1' });
+      await post(budi, `${URL}/isi/${item.id}/hapus`, {});
+    }
+    const left = await db.execute('SELECT done_at FROM game_items');
+    expect(left).toHaveLength(2);
+    expect(left.every((i) => i.done_at === null)).toBe(true);
+
+    // Budi sees Ana's IPS read-only, but not her action steps.
+    const page = await budi.get(URL);
+    const peers = page.text.slice(page.text.indexOf('IPS anggota lain'));
+    expect(peers).toContain('Bantu ibu kos');
+    expect(page.text).not.toContain('Lari pagi');
+  });
+
+  it('shares one enrollment list across the SG', async () => {
+    const ana = agent();
+    await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
+    const budi = agent();
+    await signIn(budi, 'budi@example.com', 'Budi', 'Avengers');
+    const cici = agent();
+    await signIn(cici, 'cici@example.com', 'Cici', 'Garuda');
+    await post(ana, `${URL}/isi`, { kind: 'enroll', title: 'Rahmat Hidayat' });
     const [item] = await db.execute('SELECT id FROM game_items');
 
+    const seen = await budi.get(URL);
+    expect(seen.text).toContain('Rahmat Hidayat <small class="game-chip-by">· Ana</small>');
+
+    // Another SG cannot touch it.
+    await post(cici, `${URL}/isi/${item.id}/selesai`, { done: '1' });
+    let [row] = await db.execute('SELECT done_at FROM game_items WHERE id = ?', [item.id]);
+    expect(row.done_at).toBeNull();
+    expect((await cici.get(URL)).text).not.toContain('Rahmat Hidayat');
+
+    // Anyone in the SG can tick it and remove it.
     await post(budi, `${URL}/isi/${item.id}/selesai`, { done: '1' });
+    [row] = await db.execute('SELECT done_at FROM game_items WHERE id = ?', [item.id]);
+    expect(row.done_at).not.toBeNull();
+    const board = await ana.get(URL);
+    expect(board.text).toContain('* Enrollment: 1/2');
     await post(budi, `${URL}/isi/${item.id}/hapus`, {});
-    const [still] = await db.execute('SELECT done_at FROM game_items WHERE id = ?', [item.id]);
-    expect(still).toBeTruthy();
-    expect(still.done_at).toBeNull();
+    expect(await db.execute('SELECT id FROM game_items')).toHaveLength(0);
   });
 
   it('serves a public read-only dashboard', async () => {
