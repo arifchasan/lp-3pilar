@@ -73,10 +73,6 @@ async function setValue(id, value, achievedAt) {
   ]);
 }
 
-async function archive(id) {
-  await database.execute('UPDATE ppgs SET archived_at = UTC_TIMESTAMP() WHERE id = ?', [id]);
-}
-
 async function remove(id) {
   await database.execute('DELETE FROM ppgs WHERE id = ?', [id]);
 }
@@ -104,7 +100,6 @@ module.exports = {
   create,
   updateDetails,
   setValue,
-  archive,
   remove,
   addUpdate,
   listUpdates,

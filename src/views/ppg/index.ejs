@@ -2,7 +2,7 @@
 <header class="page-head">
   <p class="eyebrow tone-text-ppg">Pilar 1</p>
   <h1>Personal Professional Goals</h1>
-  <p class="muted">Maksimal 3 PPG aktif. PPG yang sudah 100% bisa diselesaikan untuk membuka slot PPG baru.</p>
+  <p class="muted">Maksimal 3 PPG aktif.</p>
 </header>
 
 <div class="stack">
@@ -25,11 +25,7 @@
 
       <% if (ppg.achieved) { %>
         <div class="achieved-box">
-          <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai! Selesaikan PPG ini untuk membuat PPG baru.</p>
-          <form method="post" action="/ppg/<%= ppg.id %>/selesai">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-            <button class="button button-block" type="submit">Selesai &amp; buat PPG baru</button>
-          </form>
+          <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai 100%!</p>
         </div>
       <% } %>
 

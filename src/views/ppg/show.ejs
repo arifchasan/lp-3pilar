@@ -16,11 +16,9 @@
 
 <% if (!ppg.archived_at) { %>
   <% if (ppg.achieved) { %>
-    <form method="post" action="/ppg/<%= ppg.id %>/selesai" class="achieved-box card">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-      <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai 100%! Selesaikan untuk membuat PPG baru.</p>
-      <button class="button button-block" type="submit">Selesai &amp; buat PPG baru</button>
-    </form>
+    <div class="achieved-box card">
+      <p><%- include('../partials/icon', { name: 'trophy' }) %> Target tercapai 100%!</p>
+    </div>
   <% } %>
 
   <form method="post" action="/ppg/<%= ppg.id %>/progress" class="card form">

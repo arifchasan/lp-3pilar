@@ -96,23 +96,17 @@ describe('PPG', () => {
     await post(client, `/ppg/${book.id}/progress`, { value: '9' });
     await post(client, `/ppg/${project.id}/progress`, { value: '100' });
 
+    // 100% shows that the target is reached, without a button to finish it.
     const page = await client.get('/ppg');
-    expect(page.text).toContain('Selesai &amp; buat PPG baru');
+    expect(page.text).toContain('Target tercapai 100%');
+    expect(page.text).not.toContain('buat PPG baru');
+    expect(page.text).not.toContain('/selesai');
 
     const fourth = await post(client, '/ppg', { title: 'PPG keempat', metric_type: 'percent' });
     expect(fourth.status).toBe(302);
     expect((await ppgs()).length).toBe(3);
-
-    // Finishing a 100% PPG frees a slot.
-    const done = await post(client, `/ppg/${project.id}/selesai`, {});
-    expect(done.headers.location).toBe('/ppg/baru');
-    await post(client, '/ppg', { title: 'PPG keempat', metric_type: 'percent' });
-    expect((await ppgs()).length).toBe(4);
-
-    // An unfinished PPG cannot be completed.
-    await post(client, `/ppg/${weight.id}/selesai`, {});
+    expect((await client.get(`/ppg/${project.id}`)).text).not.toContain('buat PPG baru');
     const [w] = await ppgs();
-    expect(w.archived_at).toBeNull();
     expect(Number(w.current_value)).toBe(74.5);
   });
 

@@ -68,9 +68,7 @@ function parseDefinition(input) {
 
 async function create(userId, input) {
   if (!(await canCreate(userId))) {
-    throw ApiError.badRequest(
-      `Kamu sudah punya ${env.program.maxActivePpg} PPG aktif. Selesaikan salah satu (100%) untuk membuat PPG baru.`,
-    );
+    throw ApiError.badRequest(`Kamu sudah punya ${env.program.maxActivePpg} PPG aktif.`);
   }
   const definition = parseDefinition(input);
   const id = await ppgRepository.create({ userId, ...definition });
@@ -129,16 +127,6 @@ async function recordValue(userId, id, rawValue, { note = null, source = 'manual
   return { before: ppg, after: await getForUser(userId, id) };
 }
 
-/** Archive an achieved PPG so its slot frees up for a new one. */
-async function complete(userId, id) {
-  const ppg = await getForUser(userId, id);
-  if (!ppg.achieved) {
-    throw ApiError.badRequest('PPG baru bisa diselesaikan setelah mencapai 100%');
-  }
-  if (!ppg.archived_at) await ppgRepository.archive(id);
-  return ppg;
-}
-
 async function remove(userId, id) {
   const ppg = await getForUser(userId, id);
   await ppgRepository.remove(ppg.id);
@@ -159,7 +147,6 @@ module.exports = {
   create,
   updateDetails,
   recordValue,
-  complete,
   remove,
   history,
   validateValue,

@@ -73,7 +73,6 @@ router.post('/ppg', writeLimiter, page.ppgCreate);
 router.get('/ppg/:id', page.ppgShow);
 router.post('/ppg/:id', writeLimiter, page.ppgUpdate);
 router.post('/ppg/:id/progress', writeLimiter, page.ppgProgress);
-router.post('/ppg/:id/selesai', writeLimiter, page.ppgComplete);
 router.post('/ppg/:id/hapus', writeLimiter, page.ppgDelete);
 
 router.get('/enrollment', page.enrollmentIndex);

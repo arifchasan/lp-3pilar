@@ -98,7 +98,7 @@ const ppgIndex = asyncHandler(async (req, res) => {
 const ppgNew = asyncHandler(async (req, res) => {
   const canCreate = await ppgService.canCreate(req.user.id);
   if (!canCreate) {
-    req.setFlash('warning', 'Kamu sudah punya 3 PPG aktif. Selesaikan salah satu dulu (100%).');
+    req.setFlash('warning', 'Kamu sudah punya 3 PPG aktif.');
     return res.redirect('/ppg');
   }
   return res.render('ppg/new', {
@@ -134,7 +134,7 @@ const ppgProgress = formAction(async (req) => {
   );
   return {
     message: after.achieved
-      ? `🎉 PPG "${after.title}" tercapai 100%! Kamu bisa membuat PPG baru.`
+      ? `🎉 PPG "${after.title}" tercapai 100%!`
       : `Progres "${after.title}" sekarang ${Math.round(after.progress)}%.`,
   };
 }, '/ppg');
@@ -142,11 +142,6 @@ const ppgProgress = formAction(async (req) => {
 const ppgUpdate = formAction(async (req) => {
   const ppg = await ppgService.updateDetails(req.user.id, parseId(req.params.id), req.body);
   return { message: 'PPG diperbarui.', redirect: `/ppg/${ppg.id}` };
-}, '/ppg');
-
-const ppgComplete = formAction(async (req) => {
-  const ppg = await ppgService.complete(req.user.id, parseId(req.params.id));
-  return { message: `PPG "${ppg.title}" diselesaikan. Saatnya PPG baru!`, redirect: '/ppg/baru' };
 }, '/ppg');
 
 const ppgDelete = formAction(async (req) => {
@@ -354,7 +349,6 @@ module.exports = {
   ppgShow,
   ppgProgress,
   ppgUpdate,
-  ppgComplete,
   ppgDelete,
   enrollmentIndex,
   enrollmentCreate,
