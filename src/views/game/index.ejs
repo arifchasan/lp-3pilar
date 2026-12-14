@@ -5,16 +5,7 @@
   <p class="muted">Isi target SG, tulis apa yang akan dikerjakan, lalu centang yang sudah selesai. Semua dihitung kumulatif sampai deadline.</p>
 </header>
 
-<section class="card game-clock <%= clock.over ? 'is-over' : '' %>" aria-label="Waktu permainan">
-  <% if (clock.over) { %>
-    <strong class="game-clock-main">⏰ Waktu habis</strong>
-    <span class="muted small">Deadline <%= clock.deadlineLabel %></span>
-  <% } else { %>
-    <span class="game-clock-label">⏱️ Waktu tersisa</span>
-    <strong class="game-clock-main"><%= clock.left.hours %> jam <%= clock.left.minutes %> menit</strong>
-    <span class="muted small">Berjalan <%= clock.elapsed.hours %> jam <%= clock.elapsed.minutes %> menit · Deadline <%= clock.deadlineLabel %></span>
-  <% } %>
-</section>
+<%- include('_clock', { clock }) %>
 
 <nav class="game-steps" aria-label="Langkah">
   <a href="#target"><span>1</span>Target SG</a>
@@ -60,7 +51,7 @@
   <!-- 2. Isi & centang -->
   <section class="section">
     <div class="section-head"><h2><span class="game-num">2</span>Isi &amp; centang</h2></div>
-    <p class="muted small game-help">Tulis apa yang akan kamu kerjakan, lalu centang setelah benar-benar selesai. Hanya yang dicentang yang dihitung ke SG.</p>
+    <p class="muted small game-help">Tulis rencanamu, lalu ketuk chip-nya setelah benar-benar selesai. Hanya yang dicentang yang dihitung ke SG.</p>
     <% kinds.forEach((k) => { const sgm = m[k.key]; %>
       <article class="card game-kind" id="isi-<%= k.key %>">
         <div class="game-kind-head">
@@ -74,33 +65,35 @@
           </div>
         </div>
         <p class="muted small">Punyamu: <%= k.done %> selesai dari <%= k.items.length %> rencana</p>
-        <% if (k.items.length) { %>
-          <ul class="game-items">
-            <% k.items.forEach((item) => { %>
-              <li class="game-item <%= item.done ? 'is-done' : '' %>">
-                <form method="post" action="/100-hour-game/isi/<%= item.id %>/selesai" class="game-item-toggle">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                  <input type="hidden" name="done" value="<%= item.done ? '0' : '1' %>" />
-                  <button type="submit" class="game-tick" aria-pressed="<%= item.done %>" aria-label="<%= item.done ? 'Batalkan centang' : 'Centang selesai' %>: <%= item.title %>">
-                    <span class="check-box" aria-hidden="true"><%= item.done ? '✓' : '' %></span>
-                    <span class="game-item-title"><%= item.title %></span>
-                    <span class="check-meta"><%= item.done ? 'Selesai ' + format.dateTime(item.done_at) : 'Belum' %></span>
-                  </button>
-                </form>
-                <form method="post" action="/100-hour-game/isi/<%= item.id %>/hapus" data-confirm="Hapus &quot;<%= item.title %>&quot;?">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                  <button class="icon-button" type="submit" aria-label="Hapus <%= item.title %>"><%- include('../partials/icon', { name: 'trash' }) %></button>
-                </form>
-              </li>
-            <% }) %>
-          </ul>
-        <% } %>
+        <% k.days.forEach((d) => { %>
+          <div class="game-day">
+            <h4 class="game-day-head"><span><%= d.day %><%= d.isToday ? ' · Hari ini' : '' %></span><span class="muted"><%= d.done %>/<%= d.items.length %></span></h4>
+            <ul class="game-chips">
+              <% d.items.forEach((item) => { %>
+                <li class="game-chip <%= item.done ? 'is-done' : '' %>">
+                  <form method="post" action="/100-hour-game/isi/<%= item.id %>/selesai">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="done" value="<%= item.done ? '0' : '1' %>" />
+                    <button type="submit" class="game-chip-toggle" aria-pressed="<%= item.done %>" title="<%= item.done ? 'Selesai ' + format.dateTime(item.done_at) + ' · ketuk untuk batal' : 'Ketuk jika sudah selesai' %>">
+                      <span class="game-chip-box" aria-hidden="true"><%= item.done ? '✓' : '' %></span><%= item.title %>
+                    </button>
+                  </form>
+                  <form method="post" action="/100-hour-game/isi/<%= item.id %>/hapus" data-confirm="Hapus &quot;<%= item.title %>&quot;?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button class="game-chip-remove" type="submit" aria-label="Hapus <%= item.title %>">&times;</button>
+                  </form>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        <% }) %>
         <form method="post" action="/100-hour-game/isi" class="game-add">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
           <input type="hidden" name="kind" value="<%= k.key %>" />
-          <input type="text" name="title" maxlength="160" minlength="2" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>" />
-          <button class="button" type="submit"><%- include('../partials/icon', { name: 'plus' }) %>Tambah</button>
+          <textarea name="title" rows="1" maxlength="4000" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>, satu baris satu isian" data-autogrow></textarea>
+          <button class="button" type="submit" aria-label="Tambah <%= k.short %>"><%- include('../partials/icon', { name: 'plus' }) %></button>
         </form>
+        <p class="muted small game-add-hint">Banyak sekaligus? Tulis satu per baris.</p>
       </article>
     <% }) %>
   </section>

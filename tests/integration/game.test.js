@@ -1,6 +1,15 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { agent, app, db, groupByName, post, resetDatabase, signIn } from '../setup/testHelpers.mjs';
+import {
+  agent,
+  app,
+  db,
+  groupByName,
+  post,
+  resetDatabase,
+  signIn,
+  userId,
+} from '../setup/testHelpers.mjs';
 
 const URL = '/100-hour-game';
 
@@ -99,6 +108,44 @@ describe('100 Hours Game', () => {
     expect(left).toHaveLength(0);
   });
 
+  it('adds one item per line in a single submit', async () => {
+    const ana = agent();
+    await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
+    await post(ana, `${URL}/isi`, {
+      kind: 'action',
+      title: '1. Jalan kaki 30 menit\n- Minum 2L\n\n  Telepon istri  ',
+    });
+    const items = await db.execute('SELECT title FROM game_items ORDER BY id');
+    expect(items.map((i) => i.title)).toEqual(['Jalan kaki 30 menit', 'Minum 2L', 'Telepon istri']);
+
+    // One bad line rejects the whole submit.
+    await post(ana, `${URL}/isi`, { kind: 'action', title: 'Push up 20x\nx' });
+    const after = await db.execute('SELECT id FROM game_items');
+    expect(after).toHaveLength(3);
+  });
+
+  it('groups items by WIB day as dd-mm-yyyy, newest first', async () => {
+    const ana = agent();
+    await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
+    const id = await userId('ana@example.com');
+    // 13 Des 2026 18.00 UTC = 14 Des 01.00 WIB; 12 Des 10.00 UTC = 12 Des 17.00 WIB.
+    await db.execute(
+      `INSERT INTO game_items (user_id, kind, title, created_at) VALUES
+       (?, 'action', 'Lewat tengah malam', '2026-12-13 18:00:00'),
+       (?, 'action', 'Sabtu sore', '2026-12-12 10:00:00')`,
+      [id, id],
+    );
+
+    const page = await ana.get(URL);
+    const section = page.text.slice(page.text.indexOf('id="isi-action"'));
+    const first = section.indexOf('14-12-2026');
+    const second = section.indexOf('12-12-2026');
+    expect(first).toBeGreaterThan(-1);
+    expect(second).toBeGreaterThan(first);
+    expect(section.indexOf('Lewat tengah malam')).toBeLessThan(second);
+    expect(section).not.toContain('13-12-2026');
+  });
+
   it('keeps items private to their owner', async () => {
     const ana = agent();
     await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
@@ -122,6 +169,9 @@ describe('100 Hours Game', () => {
     expect(response.text).toContain('TOTAL PROGRESS');
     expect(response.text).toContain('* Action Steps: 0/356');
     expect(response.text).not.toContain('data-open-assistant');
+    // Live countdown to Kamis 17 Des 2026, 19.00 WIB.
+    expect(response.text).toContain('data-countdown');
+    expect(response.text).toContain('data-deadline="2026-12-17T12:00:00.000Z"');
   });
 
   it('needs a login for the participant page', async () => {

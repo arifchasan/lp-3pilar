@@ -1,0 +1,11 @@
+<%# Live 100 Hours Game countdown; app.js ticks it every second. locals: clock %>
+<% const pad = (n) => String(n).padStart(2, '0'); %>
+<section class="card game-clock <%= clock.over ? 'is-over' : '' %>" aria-label="Waktu permainan" data-countdown data-deadline="<%= clock.deadline.toISOString() %>" data-start="<%= clock.start.toISOString() %>">
+  <span class="game-clock-label" data-countdown-label><%= clock.over ? '⏰ Waktu habis' : '⏱️ Waktu tersisa' %></span>
+  <div class="game-clock-digits" data-countdown-left role="timer" aria-live="off">
+    <span><strong data-unit="hours"><%= clock.left.hours %></strong><small>jam</small></span>
+    <span><strong data-unit="minutes"><%= pad(clock.left.minutes) %></strong><small>menit</small></span>
+    <span><strong data-unit="seconds"><%= pad(clock.left.seconds) %></strong><small>detik</small></span>
+  </div>
+  <span class="muted small">Berjalan <span data-countdown-elapsed><%= clock.elapsed.hours %> jam <%= clock.elapsed.minutes %> menit</span> dari 100 jam · Deadline <%= clock.deadlineLabel %></span>
+</section>

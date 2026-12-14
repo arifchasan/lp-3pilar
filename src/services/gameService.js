@@ -20,7 +20,7 @@ const ITEM_KINDS = [
     label: 'Action Steps',
     short: 'Action step',
     hint: 'Langkah kecil yang akan kamu kerjakan',
-    placeholder: 'mis. jalan kaki 30 menit, telepon istri 10 menit',
+    placeholder: 'mis. jalan kaki 30 menit',
   },
   {
     key: 'ips',
@@ -54,18 +54,22 @@ const TARGET_FIELDS = [...ITEM_KINDS, ...CHECK_KINDS].map((k) => ({
 
 const MAX_SLOTS = 20;
 
+function split(totalSeconds) {
+  const s = Math.max(0, totalSeconds);
+  return { hours: Math.floor(s / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
+}
+
 function clock(now = new Date()) {
+  const start = new Date(DEADLINE.getTime() - GAME_HOURS * 3600 * 1000);
   const msLeft = DEADLINE.getTime() - now.getTime();
-  const start = DEADLINE.getTime() - GAME_HOURS * 3600 * 1000;
-  const elapsedMin = Math.max(0, Math.floor((now.getTime() - start) / 60000));
-  const leftMin = Math.max(0, Math.ceil(msLeft / 60000));
   return {
     deadline: DEADLINE,
+    start,
     deadlineLabel: DEADLINE_LABEL,
     over: msLeft <= 0,
-    started: now.getTime() >= start,
-    elapsed: { hours: Math.floor(elapsedMin / 60), minutes: elapsedMin % 60 },
-    left: { hours: Math.floor(leftMin / 60), minutes: leftMin % 60 },
+    started: now.getTime() >= start.getTime(),
+    elapsed: split(Math.floor((now.getTime() - start.getTime()) / 1000)),
+    left: split(Math.ceil(msLeft / 1000)),
   };
 }
 
@@ -164,16 +168,53 @@ function whatsappText(lpCode, data, now = new Date()) {
   return parts.join('\n\n');
 }
 
-function decorateItem(item) {
-  return { ...item, done: Boolean(item.done_at) };
+const dayFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Asia/Jakarta',
+});
+
+/** "14-12-2026" in WIB. */
+function dayLabel(value) {
+  return dayFormatter.format(value instanceof Date ? value : new Date(value)).replace(/\//g, '-');
 }
 
-/** The signed-in member's own items, grouped by kind. */
-async function itemsFor(userId) {
+function decorateItem(item) {
+  return { ...item, done: Boolean(item.done_at), day: dayLabel(item.created_at) };
+}
+
+/** Items grouped by the WIB day they were written, newest day first. */
+function groupByDay(items, today) {
+  const days = new Map();
+  for (const item of items) {
+    if (!days.has(item.day)) days.set(item.day, []);
+    days.get(item.day).push(item);
+  }
+  return [...days.entries()]
+    .map(([day, ofDay]) => ({
+      day,
+      isToday: day === today,
+      items: ofDay,
+      done: ofDay.filter((i) => i.done).length,
+    }))
+    .sort((a, b) =>
+      b.day.split('-').reverse().join('').localeCompare(a.day.split('-').reverse().join('')),
+    );
+}
+
+/** The signed-in member's own items, grouped by kind and then by day. */
+async function itemsFor(userId, now = new Date()) {
   const items = (await gameRepository.listItemsForUser(userId)).map(decorateItem);
+  const today = dayLabel(now);
   return ITEM_KINDS.map((kind) => {
     const ofKind = items.filter((i) => i.kind === kind.key);
-    return { ...kind, items: ofKind, done: ofKind.filter((i) => i.done).length };
+    return {
+      ...kind,
+      items: ofKind,
+      days: groupByDay(ofKind, today),
+      done: ofKind.filter((i) => i.done).length,
+    };
   });
 }
 
@@ -208,12 +249,23 @@ async function saveTargets(user, input) {
   return targets;
 }
 
+const MAX_ITEMS_PER_ADD = 30;
+
+/** Adds one item per non-empty line, so several can be written at once. */
 async function addItem(userId, input) {
   const kind = ITEM_KINDS.find((k) => k.key === input.kind);
   if (!kind) throw ApiError.badRequest('Jenis isian tidak dikenal');
-  const title = requireText(input.title, kind.short, { min: 2, max: 160 });
-  await gameRepository.createItem(userId, kind.key, title);
-  return { kind, title };
+  const lines = String(input.title || '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+  if (lines.length === 0) throw ApiError.badRequest(`${kind.short} wajib diisi`);
+  if (lines.length > MAX_ITEMS_PER_ADD) {
+    throw ApiError.badRequest(`Maksimal ${MAX_ITEMS_PER_ADD} isian sekaligus`);
+  }
+  const titles = lines.map((line) => requireText(line, kind.short, { min: 2, max: 160 }));
+  for (const title of titles) await gameRepository.createItem(userId, kind.key, title);
+  return { kind, titles };
 }
 
 async function findItem(userId, id) {
@@ -261,6 +313,7 @@ module.exports = {
   removeItem,
   setCheck,
   lpTitle,
+  dayLabel,
   ITEM_KINDS,
   CHECK_KINDS,
   TARGET_FIELDS,

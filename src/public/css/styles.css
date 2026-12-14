@@ -2812,10 +2812,37 @@ body.is-report .shell {
   color: var(--eyebrow);
 }
 
-.game-clock-main {
-  font-size: 1.6rem;
+.game-clock-digits {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 2px 0;
+}
+
+.game-clock-digits span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.game-clock-digits strong {
+  font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-clock-digits small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.game-clock.is-over .game-clock-label {
+  color: var(--danger);
+}
+
+body.is-report .game-clock {
+  margin-top: 12px;
 }
 
 .game-steps {
@@ -2935,73 +2962,109 @@ body.is-report .shell {
   font-size: 1.3rem;
 }
 
-.game-items {
+.game-chips {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
-.game-item {
-  display: flex;
+.game-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-
-.game-item-toggle {
-  flex: 1;
-  min-width: 0;
-}
-
-.game-tick {
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
-  align-items: center;
-  text-align: left;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--line);
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
   background: var(--surface);
+}
+
+.game-chip form {
+  display: contents;
+}
+
+.game-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 4px 4px 6px;
+  border: 0;
+  background: transparent;
   color: var(--ink);
   font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.game-tick .check-box {
-  grid-row: span 2;
+.game-chip-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
-.game-item-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.game-chip-remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.game-item.is-done .game-tick {
+.game-chip-remove:hover {
+  background: var(--surface-2);
+}
+
+.game-chip.is-done {
   border-color: var(--cs);
   background: var(--cs-soft);
 }
 
-.game-item.is-done .check-box {
+.game-chip.is-done .game-chip-box {
+  border-color: var(--cs);
   background: var(--cs);
-  color: #fff;
 }
 
 .game-add {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
 }
 
-.game-add input {
+.game-add textarea {
   flex: 1;
   min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  resize: none;
+}
+
+.game-add-hint {
+  margin-top: -4px;
 }
 
 .game-add .button {
-  padding: 10px 16px;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  flex: none;
 }
 
 .slot-group + .slot-group {
@@ -3104,4 +3167,25 @@ body.is-report .board-grid {
 .board-title .badge {
   background: var(--enroll-soft);
   color: var(--enroll);
+}
+
+.game-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-day + .game-day {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.game-day-head {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }

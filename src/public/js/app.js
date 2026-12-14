@@ -156,6 +156,42 @@
     }, 0);
   });
 
+  /* ------------------------------------------------------------ countdown (100 Hours Game) */
+  document.querySelectorAll('[data-countdown]').forEach(function (box) {
+    var deadline = Date.parse(box.getAttribute('data-deadline'));
+    var start = Date.parse(box.getAttribute('data-start'));
+    if (isNaN(deadline) || isNaN(start)) return;
+    var units = {};
+    box.querySelectorAll('[data-unit]').forEach(function (el) {
+      units[el.getAttribute('data-unit')] = el;
+    });
+    var label = $('[data-countdown-label]', box);
+    var elapsed = $('[data-countdown-elapsed]', box);
+    var pad = function (n) {
+      return (n < 10 ? '0' : '') + n;
+    };
+    var timer;
+    function tick() {
+      var now = Date.now();
+      var left = Math.max(0, Math.ceil((deadline - now) / 1000));
+      units.hours.textContent = Math.floor(left / 3600);
+      units.minutes.textContent = pad(Math.floor((left % 3600) / 60));
+      units.seconds.textContent = pad(left % 60);
+      var run = Math.max(
+        0,
+        Math.min(Math.floor((now - start) / 60000), (deadline - start) / 60000),
+      );
+      if (elapsed) elapsed.textContent = Math.floor(run / 60) + ' jam ' + (run % 60) + ' menit';
+      if (left === 0) {
+        box.classList.add('is-over');
+        if (label) label.textContent = '⏰ Waktu habis';
+        clearInterval(timer);
+      }
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  });
+
   /* ------------------------------------------------------------ copy text (100 Hours Game) */
   document.querySelectorAll('[data-copy]').forEach(function (button) {
     button.addEventListener('click', function () {

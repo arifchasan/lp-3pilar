@@ -59,8 +59,12 @@ const targets = formAction(async (req) => {
 }, BASE);
 
 const itemCreate = formAction(async (req) => {
-  const { kind, title } = await gameService.addItem(req.user.id, req.body);
-  return { message: `${kind.short} "${title}" ditambahkan.`, redirect: `${BASE}#isi-${kind.key}` };
+  const { kind, titles } = await gameService.addItem(req.user.id, req.body);
+  const message =
+    titles.length === 1
+      ? `${kind.short} "${titles[0]}" ditambahkan.`
+      : `${titles.length} ${kind.short} ditambahkan.`;
+  return { message, redirect: `${BASE}#isi-${kind.key}` };
 }, BASE);
 
 const itemDone = formAction(async (req) => {

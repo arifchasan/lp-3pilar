@@ -22,11 +22,12 @@ async function listGroups(lpId) {
 async function saveTargets(sgId, userId, t) {
   await database.execute(
     `INSERT INTO game_sg_targets
-       (sg_id, action_steps, ips, enrollments, buddy_photos, sg_photos, jingles, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       (sg_id, action_steps, ips, enrollments, buddy_photos, sg_photos, jingles, updated_by, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
      ON DUPLICATE KEY UPDATE action_steps = VALUES(action_steps), ips = VALUES(ips),
        enrollments = VALUES(enrollments), buddy_photos = VALUES(buddy_photos),
-       sg_photos = VALUES(sg_photos), jingles = VALUES(jingles), updated_by = VALUES(updated_by)`,
+       sg_photos = VALUES(sg_photos), jingles = VALUES(jingles), updated_by = VALUES(updated_by),
+       updated_at = UTC_TIMESTAMP()`,
     [sgId, t.action_steps, t.ips, t.enrollments, t.buddy_photos, t.sg_photos, t.jingles, userId],
   );
   // Checked slots above a lowered target no longer count.
@@ -66,7 +67,7 @@ async function findItem(id, userId) {
 
 async function createItem(userId, kind, title) {
   const result = await database.execute(
-    'INSERT INTO game_items (user_id, kind, title) VALUES (?, ?, ?)',
+    'INSERT INTO game_items (user_id, kind, title, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())',
     [userId, kind, title],
   );
   return result.insertId;
@@ -97,7 +98,7 @@ async function listChecksForLp(lpId) {
 async function setCheck(sgId, kind, slot, userId, done) {
   if (done) {
     await database.execute(
-      'INSERT IGNORE INTO game_sg_checks (sg_id, kind, slot, done_by) VALUES (?, ?, ?, ?)',
+      'INSERT IGNORE INTO game_sg_checks (sg_id, kind, slot, done_by, done_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
       [sgId, kind, slot, userId],
     );
   } else {
