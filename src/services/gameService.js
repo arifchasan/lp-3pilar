@@ -28,7 +28,7 @@ const ITEM_KINDS = [
     label: 'IPS',
     short: 'IPS',
     hint: 'Interpersonal service: melayani orang lain',
-    placeholder: 'mis. bantu pak satpam angkat galon',
+    placeholder: 'mis. bantu angkat galon',
   },
   {
     key: 'enroll',

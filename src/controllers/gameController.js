@@ -20,6 +20,7 @@ const show = asyncHandler(async (req, res) => {
   const now = new Date();
   res.render('game/index', {
     pageTitle: '100 Hours Game',
+    bodyClass: 'is-game',
     board,
     mySg: board.sgs.find((s) => s.id === user.sgId) || null,
     kinds,

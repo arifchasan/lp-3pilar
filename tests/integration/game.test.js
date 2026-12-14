@@ -49,11 +49,11 @@ describe('100 Hours Game', () => {
 
     let after = await ana.get(URL);
     expect(after.text).toContain('Jalan kaki 30 menit');
-    expect(after.text).toContain('Punyamu: 0 selesai dari 2 rencana');
+    expect(after.text).toContain('Punyamu <strong>0</strong>/2 selesai');
 
     await post(ana, `${URL}/isi/${items[0].id}/selesai`, { done: '1' });
     after = await ana.get(URL);
-    expect(after.text).toContain('Punyamu: 1 selesai dari 2 rencana');
+    expect(after.text).toContain('Punyamu <strong>1</strong>/2 selesai');
     expect(after.text).toContain('* Action Steps: 1/70');
     expect(after.text).toContain('* IPS: 0/8');
 

@@ -2796,9 +2796,12 @@ body.is-report .shell {
 }
 
 .game-clock {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  padding: 12px 16px;
   background: linear-gradient(135deg, #fff1e5, #ffffff 75%);
 }
 
@@ -2807,7 +2810,8 @@ body.is-report .shell {
 }
 
 .game-clock-label {
-  font-size: 0.85rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--eyebrow);
 }
@@ -2815,8 +2819,13 @@ body.is-report .shell {
 .game-clock-digits {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  margin: 2px 0;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.game-clock > .small {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
 }
 
 .game-clock-digits span {
@@ -2826,14 +2835,14 @@ body.is-report .shell {
 }
 
 .game-clock-digits strong {
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .game-clock-digits small {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -2845,55 +2854,15 @@ body.is-report .game-clock {
   margin-top: 12px;
 }
 
-.game-steps {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.game-steps a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-}
-
-.game-steps span,
-.game-num {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--enroll);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  flex: none;
-}
-
-.game-num {
-  margin-right: 8px;
-}
-
-.game-help {
-  padding: 0 2px;
-}
-
 #target,
 #ceklis-sg,
-#dashboard,
-.game-kind {
+#dashboard {
   scroll-margin-top: 80px;
+}
+
+/* Land with the tab bar still in view after a save. */
+.game-kind {
+  scroll-margin-top: 150px;
 }
 
 .target-summary {
@@ -2943,23 +2912,6 @@ body.is-report .game-clock {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.game-kind-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.game-kind-count {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.game-kind-sg {
-  font-size: 1.3rem;
 }
 
 .game-chips {
@@ -3057,7 +3009,8 @@ body.is-report .game-clock {
 }
 
 .game-add-hint {
-  margin-top: -4px;
+  margin-top: -6px;
+  font-size: 0.75rem;
 }
 
 .game-add .button {
@@ -3065,21 +3018,6 @@ body.is-report .game-clock {
   min-height: 46px;
   padding: 0;
   flex: none;
-}
-
-.slot-group + .slot-group {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.slot-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.slot-group .checklist {
-  margin-top: 8px;
 }
 
 .board-grid {
@@ -3125,16 +3063,17 @@ body.is-report .board-grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
 }
 
 .board-row {
   display: grid;
   grid-template-columns: 1fr auto;
-  row-gap: 4px;
-  font-size: 0.9rem;
+  row-gap: 3px;
+  min-width: 0;
+  font-size: 0.82rem;
 }
 
 .board-row .bar {
@@ -3188,4 +3127,193 @@ body.is-report .board-grid {
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+.game-head {
+  gap: 0;
+}
+
+/* Tabs: radio inputs are siblings of the bar and the panels, so CSS alone switches them. */
+.game-tabs {
+  gap: 8px;
+}
+
+.game-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.game-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 4px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.game-tab-count {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-tabs .game-kind {
+  display: none;
+}
+
+#tab-action:checked ~ .game-panel-action,
+#tab-ips:checked ~ .game-panel-ips,
+#tab-enroll:checked ~ .game-panel-enroll {
+  display: flex;
+}
+
+#tab-action:checked ~ .game-tab-bar .game-tab-action,
+#tab-ips:checked ~ .game-tab-bar .game-tab-ips,
+#tab-enroll:checked ~ .game-tab-bar .game-tab-enroll {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+#tab-action:focus-visible ~ .game-tab-bar .game-tab-action,
+#tab-ips:focus-visible ~ .game-tab-bar .game-tab-ips,
+#tab-enroll:focus-visible ~ .game-tab-bar .game-tab-enroll {
+  outline: 3px solid var(--focus);
+}
+
+.game-mine,
+.game-empty {
+  margin: 0;
+}
+
+/* Shared SG checks: label, numbered pills, count on one line. */
+.game-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-slots-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.slot-row {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-row-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.slot-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slot-pills form {
+  display: contents;
+}
+
+.slot-pill {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.slot-pill.is-done {
+  border-color: var(--enroll);
+  background: var(--enroll);
+  color: #fff;
+}
+
+/* Folded cards: target and member contribution. */
+.game-fold summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.game-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.game-fold summary::after {
+  content: '›';
+  color: var(--muted);
+  font-size: 1.2rem;
+  transition: transform 0.15s;
+}
+
+.game-fold[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.game-fold-sub {
+  margin-left: auto;
+}
+
+.game-fold[open] summary {
+  margin-bottom: 12px;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.member-counts {
+  display: flex;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.member-counts small {
+  color: var(--muted);
+  font-size: 0.7rem;
 }

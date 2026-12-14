@@ -18,10 +18,12 @@
         <% }) %>
       </nav>
 
+      <% if (bodyClass !== 'is-game') { %>
       <button type="button" class="fab" data-open-assistant aria-haspopup="dialog" aria-controls="assistant">
         <%- include('icon', { name: 'sparkle' }) %>
         <span class="fab-label">Update</span>
       </button>
+      <% } %>
 
       <dialog class="sheet" id="assistant" aria-labelledby="assistant-title" data-ai="<%= aiEnabled ? '1' : '0' %>">
         <div class="sheet-handle" aria-hidden="true"></div>

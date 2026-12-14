@@ -192,6 +192,20 @@
     timer = setInterval(tick, 1000);
   });
 
+  /* ------------------------------------------------------------ tabs (100 Hours Game) */
+  // Saving redirects to #isi-<kind>: reopen that tab, and keep the hash in step on switch.
+  var gameTabs = document.querySelectorAll('.game-tab-radio');
+  if (gameTabs.length) {
+    var fromHash = /^#isi-(\w+)$/.exec(location.hash);
+    var wanted = fromHash && document.getElementById('tab-' + fromHash[1]);
+    if (wanted) wanted.checked = true;
+    gameTabs.forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (radio.checked) history.replaceState(null, '', '#isi-' + radio.value);
+      });
+    });
+  }
+
   /* ------------------------------------------------------------ copy text (100 Hours Game) */
   document.querySelectorAll('[data-copy]').forEach(function (button) {
     button.addEventListener('click', function () {

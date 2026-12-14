@@ -1,70 +1,46 @@
 <%- include('../partials/head') %>
-<header class="page-head">
-  <p class="eyebrow">🔥 100 Hours Game · <%= title %></p>
+<header class="page-head game-head">
+  <p class="eyebrow">🔥 <%= title %><%= mySg ? ' · ' + mySg.name : '' %></p>
   <h1>100 Hours Game</h1>
-  <p class="muted">Isi target SG, tulis apa yang akan dikerjakan, lalu centang yang sudah selesai. Semua dihitung kumulatif sampai deadline.</p>
 </header>
 
 <%- include('_clock', { clock }) %>
-
-<nav class="game-steps" aria-label="Langkah">
-  <a href="#target"><span>1</span>Target SG</a>
-  <a href="#isi-action"><span>2</span>Isi &amp; centang</a>
-  <a href="#ceklis-sg"><span>3</span>Foto &amp; jingle</a>
-  <a href="#dashboard"><span>4</span>Dashboard</a>
-</nav>
 
 <% if (!mySg) { %>
   <p class="card muted">SG kamu tidak ditemukan di LP ini.</p>
 <% } else { %>
   <% const m = mySg.metrics; %>
 
-  <!-- 1. Target SG -->
-  <section class="section" id="target">
-    <div class="section-head"><h2><span class="game-num">1</span>Target SG <%= mySg.name %></h2></div>
-    <div class="card">
-      <ul class="target-summary">
-        <% targetFields.forEach((f) => { %>
-          <li><span><%= f.label %></span><strong><%= m[f.key].target %></strong></li>
-        <% }) %>
-      </ul>
-      <% if (mySg.updatedBy) { %><p class="muted small">Terakhir diubah <%= mySg.updatedBy %> · <%= format.dateTime(mySg.updatedAt) %> WIB</p><% } %>
-      <details class="inline-edit" <%= mySg.hasTargets ? '' : 'open' %>>
-        <summary>Ubah target SG</summary>
-        <form method="post" action="/100-hour-game/target" class="form target-form">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <p class="muted small">Target ini milik seluruh SG. Perubahan terlihat oleh semua anggota.</p>
-          <div class="target-grid">
-            <% targetFields.forEach((f) => { %>
-              <label class="field">
-                <span class="field-label"><%= f.label %></span>
-                <input type="number" inputmode="numeric" min="0" max="<%= ['action', 'ips', 'enroll'].includes(f.key) ? 1000 : 20 %>" name="<%= f.column %>" value="<%= m[f.key].target %>" required />
-              </label>
-            <% }) %>
-          </div>
-          <button class="button button-block" type="submit">Simpan target</button>
-        </form>
-      </details>
+  <!-- Isi & centang: one tab per kind, works without JS (radio + CSS). -->
+  <section class="section game-tabs">
+    <% kinds.forEach((k, i) => { %>
+      <input class="sr-only game-tab-radio" type="radio" name="game-tab" id="tab-<%= k.key %>" value="<%= k.key %>" <%= i === 0 ? 'checked' : '' %> />
+    <% }) %>
+    <div class="game-tab-bar">
+      <% kinds.forEach((k) => { const sgm = m[k.key]; %>
+        <label for="tab-<%= k.key %>" class="game-tab game-tab-<%= k.key %>">
+          <span class="game-tab-name"><%= k.label %></span>
+          <span class="game-tab-count"><strong><%= sgm.done %></strong>/<%= sgm.target %><%= sgm.complete ? ' ✅' : '' %></span>
+        </label>
+      <% }) %>
     </div>
-  </section>
 
-  <!-- 2. Isi & centang -->
-  <section class="section">
-    <div class="section-head"><h2><span class="game-num">2</span>Isi &amp; centang</h2></div>
-    <p class="muted small game-help">Tulis rencanamu, lalu ketuk chip-nya setelah benar-benar selesai. Hanya yang dicentang yang dihitung ke SG.</p>
-    <% kinds.forEach((k) => { const sgm = m[k.key]; %>
-      <article class="card game-kind" id="isi-<%= k.key %>">
-        <div class="game-kind-head">
-          <div>
-            <h3 class="card-title"><%= k.label %></h3>
-            <p class="muted small"><%= k.hint %></p>
-          </div>
-          <div class="game-kind-count">
-            <span class="game-kind-sg"><strong><%= sgm.done %></strong>/<%= sgm.target %></span>
-            <span class="muted small">SG</span>
-          </div>
-        </div>
-        <p class="muted small">Punyamu: <%= k.done %> selesai dari <%= k.items.length %> rencana</p>
+    <% kinds.forEach((k) => { %>
+      <article class="card game-kind game-panel-<%= k.key %>" id="isi-<%= k.key %>">
+        <form method="post" action="/100-hour-game/isi" class="game-add">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="kind" value="<%= k.key %>" />
+          <textarea name="title" rows="1" maxlength="4000" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>, satu baris satu isian" data-autogrow></textarea>
+          <button class="button" type="submit" aria-label="Tambah <%= k.short %>"><%- include('../partials/icon', { name: 'plus' }) %></button>
+        </form>
+        <p class="muted small game-add-hint"><%= k.hint %>. Banyak sekaligus? Satu per baris.</p>
+
+        <% if (k.items.length === 0) { %>
+          <p class="muted small game-empty">Belum ada isian. Tulis di atas, lalu ketuk setelah selesai.</p>
+        <% } else { %>
+          <p class="muted small game-mine">Punyamu <strong><%= k.done %></strong>/<%= k.items.length %> selesai · ketuk untuk centang</p>
+        <% } %>
+
         <% k.days.forEach((d) => { %>
           <div class="game-day">
             <h4 class="game-day-head"><span><%= d.day %><%= d.isToday ? ' · Hari ini' : '' %></span><span class="muted"><%= d.done %>/<%= d.items.length %></span></h4>
@@ -87,82 +63,94 @@
             </ul>
           </div>
         <% }) %>
-        <form method="post" action="/100-hour-game/isi" class="game-add">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <input type="hidden" name="kind" value="<%= k.key %>" />
-          <textarea name="title" rows="1" maxlength="4000" placeholder="<%= k.placeholder %>" required aria-label="Tambah <%= k.short %>, satu baris satu isian" data-autogrow></textarea>
-          <button class="button" type="submit" aria-label="Tambah <%= k.short %>"><%- include('../partials/icon', { name: 'plus' }) %></button>
-        </form>
-        <p class="muted small game-add-hint">Banyak sekaligus? Tulis satu per baris.</p>
       </article>
     <% }) %>
   </section>
 
-  <!-- 3. Ceklis bersama SG -->
-  <section class="section" id="ceklis-sg">
-    <div class="section-head"><h2><span class="game-num">3</span>Foto &amp; jingle SG</h2></div>
-    <p class="muted small game-help">Ceklis bersama: siapa saja di SG <%= mySg.name %> boleh mencentang.</p>
-    <div class="card stack">
-      <% checkKinds.forEach((ck) => { const cm = m[ck.key]; %>
-        <div class="slot-group">
-          <div class="slot-head">
-            <h3 class="card-title"><%= ck.label %></h3>
-            <span class="board-count"><strong><%= cm.done %></strong>/<%= cm.target %><%= cm.complete ? ' ✅' : '' %></span>
-          </div>
-          <% if (cm.target === 0) { %>
-            <p class="muted small">Target 0. Ubah target SG untuk menambah.</p>
-          <% } else { %>
-            <ul class="checklist">
-              <% cm.slots.forEach((s) => { %>
-                <li>
-                  <form method="post" action="/100-hour-game/ceklis">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-                    <input type="hidden" name="kind" value="<%= ck.key %>" />
-                    <input type="hidden" name="slot" value="<%= s.slot %>" />
-                    <input type="hidden" name="done" value="<%= s.done ? '0' : '1' %>" />
-                    <button type="submit" class="check <%= s.done ? 'is-done' : '' %>" aria-pressed="<%= s.done %>">
-                      <span class="check-box" aria-hidden="true"><%= s.done ? '✓' : s.slot %></span>
-                      <span class="check-label"><%= cm.target > 1 ? ck.slotLabel + ' ' + s.slot : ck.slotLabel %></span>
-                      <span class="check-meta"><%= s.done ? (s.by ? 'Sudah · ' + s.by : 'Sudah') : 'Belum' %></span>
-                    </button>
-                  </form>
-                </li>
-              <% }) %>
-            </ul>
-          <% } %>
-        </div>
-      <% }) %>
+  <!-- Ceklis bersama SG: one compact row per kind. -->
+  <section class="card game-slots" id="ceklis-sg">
+    <div class="game-slots-head">
+      <h2 class="card-title">Foto &amp; jingle SG</h2>
+      <span class="muted small">Siapa saja di SG boleh centang</span>
     </div>
+    <% checkKinds.forEach((ck) => { const cm = m[ck.key]; %>
+      <div class="slot-row">
+        <span class="slot-row-label"><%= ck.label %></span>
+        <% if (cm.target === 0) { %>
+          <span class="muted small slot-pills">Target 0</span>
+        <% } else { %>
+          <ul class="slot-pills">
+            <% cm.slots.forEach((s) => { const name = cm.target > 1 ? ck.slotLabel + ' ' + s.slot : ck.slotLabel; %>
+              <li>
+                <form method="post" action="/100-hour-game/ceklis">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="kind" value="<%= ck.key %>" />
+                  <input type="hidden" name="slot" value="<%= s.slot %>" />
+                  <input type="hidden" name="done" value="<%= s.done ? '0' : '1' %>" />
+                  <button type="submit" class="slot-pill <%= s.done ? 'is-done' : '' %>" aria-pressed="<%= s.done %>" aria-label="<%= name %>: <%= s.done ? 'sudah' : 'belum' %>" title="<%= name %> · <%= s.done ? (s.by ? 'Sudah · ' + s.by : 'Sudah') : 'Belum' %>"><%= s.done ? '✓' : s.slot %></button>
+                </form>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <span class="board-count"><strong><%= cm.done %></strong>/<%= cm.target %><%= cm.complete ? ' ✅' : '' %></span>
+      </div>
+    <% }) %>
   </section>
+
+  <!-- Target SG: set once, so folded away. -->
+  <details class="card game-fold" id="target" <%= mySg.hasTargets ? '' : 'open' %>>
+    <summary>
+      <span>🎯 Target SG</span>
+      <span class="muted small game-fold-sub">Ubah</span>
+    </summary>
+    <ul class="target-summary">
+      <% targetFields.forEach((f) => { %>
+        <li><span><%= f.label %></span><strong><%= m[f.key].target %></strong></li>
+      <% }) %>
+    </ul>
+    <% if (mySg.updatedBy) { %><p class="muted small">Terakhir diubah <%= mySg.updatedBy %> · <%= format.dateTime(mySg.updatedAt) %> WIB</p><% } %>
+    <form method="post" action="/100-hour-game/target" class="form target-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <p class="muted small">Target ini milik seluruh SG. Perubahan terlihat oleh semua anggota.</p>
+      <div class="target-grid">
+        <% targetFields.forEach((f) => { %>
+          <label class="field">
+            <span class="field-label"><%= f.label %></span>
+            <input type="number" inputmode="numeric" min="0" max="<%= ['action', 'ips', 'enroll'].includes(f.key) ? 1000 : 20 %>" name="<%= f.column %>" value="<%= m[f.key].target %>" required />
+          </label>
+        <% }) %>
+      </div>
+      <button class="button button-block" type="submit">Simpan target</button>
+    </form>
+  </details>
 
   <!-- Kontribusi anggota -->
-  <section class="section">
-    <div class="section-head"><h2>Kontribusi anggota SG</h2></div>
-    <div class="card table-wrap">
-      <table class="report-table">
-        <thead>
-          <tr><th>Anggota</th><% kinds.forEach((k) => { %><th><%= k.label %></th><% }) %></tr>
-        </thead>
-        <tbody>
-          <% members.forEach((p) => { %>
-            <tr>
-              <td><%= p.name %><%= p.id === currentUser.id ? ' (kamu)' : '' %></td>
-              <% kinds.forEach((k) => { const c = p.counts[k.key]; %>
-                <td><strong><%= c.done %></strong><span class="muted">/<%= c.planned %></span></td>
-              <% }) %>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <p class="muted small">Angka = selesai / rencana yang ditulis.</p>
-  </section>
+  <details class="card game-fold">
+    <summary>
+      <span>👥 Kontribusi anggota</span>
+      <span class="muted small game-fold-sub"><%= members.length %> orang</span>
+    </summary>
+    <ul class="member-list">
+      <% members.forEach((p) => { %>
+        <li>
+          <span class="member-name"><%= p.name %><%= p.id === currentUser.id ? ' (kamu)' : '' %></span>
+          <span class="member-counts">
+            <% kinds.forEach((k) => { const c = p.counts[k.key]; %>
+              <span title="<%= k.label %>: selesai / rencana"><small><%= k.key === 'action' ? 'AS' : k.key === 'ips' ? 'IPS' : 'Enr' %></small> <strong><%= c.done %></strong><span class="muted">/<%= c.planned %></span></span>
+            <% }) %>
+          </span>
+        </li>
+      <% }) %>
+    </ul>
+    <p class="muted small">AS = Action Steps, Enr = Enrollment. Angka = selesai / rencana.</p>
+  </details>
 <% } %>
 
-<!-- 4. Dashboard -->
+<!-- Dashboard -->
 <section class="section" id="dashboard">
   <div class="section-head">
-    <h2><span class="game-num">4</span>Dashboard <%= title %></h2>
+    <h2>Dashboard <%= title %></h2>
     <a class="link" href="/100-hour-game/laporan?lp=<%= encodeURIComponent(currentUser.lpCode) %>">Link publik</a>
   </div>
   <%- include('_board', { board, targetFields, title, whatsapp, mySgId: currentUser.sgId }) %>
