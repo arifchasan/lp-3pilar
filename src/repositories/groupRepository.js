@@ -1,6 +1,8 @@
 'use strict';
 
 const database = require('../config/database');
+const { basicStartsOn } = require('../utils/basics');
+const { todayIso } = require('../utils/progress');
 
 /** All LPs with their small groups, ordered for select boxes. */
 async function listLpsWithGroups() {
@@ -43,11 +45,17 @@ async function createGroup(lpId, name) {
   ]);
 }
 
+/** Adds a Basic; its start month comes from its name and the LP's start date. */
 async function createBasic(lpId, name, sortOrder) {
+  const [lp] = await database.execute(
+    "SELECT DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date FROM lps WHERE id = ?",
+    [lpId],
+  );
+  const startsOn = basicStartsOn(name, lp?.start_date || todayIso());
   await database.execute(
-    `INSERT INTO basics (lp_id, name, sort_order) VALUES (?, ?, ?)
-     ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order)`,
-    [lpId, name, sortOrder],
+    `INSERT INTO basics (lp_id, name, starts_on, sort_order) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order), starts_on = VALUES(starts_on)`,
+    [lpId, name, startsOn, sortOrder],
   );
 }
 

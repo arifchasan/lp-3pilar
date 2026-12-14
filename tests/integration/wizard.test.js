@@ -78,13 +78,11 @@ describe('wizard pertama kali', () => {
     await client.post('/enrollment/target').type('form').send({ _csrf: csrf, enroll_target: '2' });
     await client.post('/enrollment').type('form').send({ _csrf: csrf, title: 'Budi' });
     const [e] = await db.execute('SELECT id FROM enrollments');
-    for (const s of ['form', 'dp', 'pr', 'pelunasan']) {
-      await client
-        .post(`/enrollment/${e.id}/step`)
-        .type('form')
-        .send({ _csrf: csrf, step: s, done: '1' });
-    }
-    // Completing all four steps asks for the Basic.
+    await client
+      .post(`/enrollment/${e.id}/step`)
+      .type('form')
+      .send({ _csrf: csrf, step: 'office', done: '1' });
+    // Office OK asks for the Basic.
     let page = await client.get('/enrollment');
     expect(page.text).toContain('Ikut Basic yang mana?');
     const [desember] = await db.execute("SELECT id FROM basics WHERE name = 'Desember'");
@@ -100,6 +98,20 @@ describe('wizard pertama kali', () => {
     expect(page.text).toContain('Basic Desember');
     expect(page.text).toContain('1<small> / 2 orang lunas');
     expect(page.text).toContain('aria-label="Enrollment 50%"');
+
+    // A Basic whose month has not arrived yet does not count.
+    const [{ starts_on: realStart }] = await db.execute(
+      "SELECT DATE_FORMAT(starts_on, '%Y-%m-%d') AS starts_on FROM basics WHERE id = ?",
+      [desember.id],
+    );
+    await db.execute("UPDATE basics SET starts_on = '2099-12-01' WHERE id = ?", [desember.id]);
+    try {
+      page = await client.get('/enrollment');
+      expect(page.text).toContain('dihitung mulai Desember 2099');
+      expect(page.text).toContain('aria-label="Enrollment 0%"');
+    } finally {
+      await db.execute('UPDATE basics SET starts_on = ? WHERE id = ?', [realStart, desember.id]);
+    }
 
     await client.post('/ls/target').type('form').send({ _csrf: csrf, ls_target_books: '2' });
     await client

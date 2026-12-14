@@ -11,17 +11,23 @@ const {
   bookProgress,
   round1,
   enrollmentOverall,
+  enrollmentCounts,
+  todayIso,
   lsOverall,
-  expectedProgress,
   programWeek,
-  progressStatus,
+  paceRatio,
+  paceScore,
+  ppgScore,
+  isRelationshipPpg,
 } = require('../utils/progress');
 
-// LS is still tracked and shown, but does not count towards the overall score.
+// CS and LS are still tracked and shown, but do not count towards the score.
 const PILLARS = Object.freeze([
   { key: 'ppg', label: 'PPG', tone: 'ppg', inScore: true },
   { key: 'enrollment', label: 'Enrollment', tone: 'enroll', inScore: true },
-  { key: 'cs', label: 'CS', tone: 'cs', inScore: true },
+  { key: 'participation', label: 'Partisipasi', tone: 'part', inScore: true },
+  { key: 'teamPlayer', label: 'Team player', tone: 'team', inScore: true },
+  { key: 'cs', label: 'CS', tone: 'cs', inScore: false },
   { key: 'ls', label: 'LS', tone: 'ls', inScore: false },
 ]);
 const SCORED_KEYS = PILLARS.filter((p) => p.inScore).map((p) => p.key);
@@ -41,19 +47,23 @@ function groupBy(rows, key = 'user_id') {
   return map;
 }
 
+function selfScore(value) {
+  return value === null || value === undefined ? 0 : round1(Number(value));
+}
+
 /**
- * Overall score = average of PPG, Enrollment and CS (each 0–100):
- *   PPG        average of active PPGs
- *   Enrollment completed enrollments (fractional) / enroll target
- *   CS         hours / target
- * LS ((finished books + current book fraction) / target books) is reported
- * alongside but excluded from the score.
- *
- * Each participant also gets a detailed report: starting point ("sebelumnya"),
- * declaration ("deklarasi"), current state ("sekarang") and progress per item,
- * compared with the progress expected by today for their LP's period.
+ * Pencapaian = (PPG + Enrollment + Partisipasi + Team player) / 4, each 0–100.
+ * "Due this week" is the declaration × week/13 of the participant's LP:
+ *   PPG          average of the active PPGs. Relationship PPGs count as their
+ *                plain percentage; the others as result / declaration due this
+ *                week, capped at 100%.
+ *   Enrollment   completed enrollments (fractional) / enroll target due this week,
+ *                capped at 100%.
+ *   Partisipasi, Team player   percentages the participant fills in.
+ * CS (hours / target) and LS (books / target) are reported but not scored.
  */
-function scoreParticipants(users, data, expectedByLp = new Map()) {
+function scoreParticipants(users, data, ratioByLp = new Map(), today = new Date()) {
+  const day = todayIso(today);
   const ppgs = groupBy(data.ppgs);
   const enrollments = groupBy(data.enrollments);
   const books = groupBy(data.books);
@@ -66,19 +76,22 @@ function scoreParticipants(users, data, expectedByLp = new Map()) {
     const csRow = cs.get(user.id);
     const csTotal = Number(csRow?.total || 0);
     const activeBook = userBooks.find((b) => !b.finished_at) || null;
+    const ratio = ratioByLp.get(user.lp_id) ?? 1;
 
     const breakdown = {
-      ppg: average(userPpgs.map(ppgProgress)),
-      enrollment: enrollmentOverall(userEnrollments, user.enroll_target),
+      ppg: average(userPpgs.map((ppg) => ppgScore(ppg, ratio))),
+      enrollment: paceScore(enrollmentOverall(userEnrollments, user.enroll_target, day), ratio),
+      participation: selfScore(user.participation_pct),
+      teamPlayer: selfScore(user.team_player_pct),
       cs: hoursProgress(csTotal, env.program.csTargetHours),
       ls: lsOverall(userBooks, user.ls_target_books),
     };
     const score = average(SCORED_KEYS.map((key) => breakdown[key]));
-    const expected = expectedByLp.get(user.lp_id) ?? null;
     const enrollmentItems = userEnrollments.map((e) => ({
       title: e.title,
       progress: enrollmentProgress(e),
       basic: e.basic_name || null,
+      counted: enrollmentCounts(e, day),
     }));
 
     return {
@@ -91,22 +104,27 @@ function scoreParticipants(users, data, expectedByLp = new Map()) {
       sgName: user.sg_name,
       breakdown,
       score,
-      expected,
-      status: progressStatus(score, expected),
       detail: {
         ppg: userPpgs.map((ppg) => ({
           title: ppg.title,
           type: TYPE_LABELS[ppg.metric_type] || ppg.metric_type,
+          relationship: isRelationshipPpg(ppg.title),
           unit: ppg.metric_type === 'percent' ? '%' : ppg.unit || '',
           before: Number(ppg.start_value),
           declared: Number(ppg.target_value),
           now: Number(ppg.current_value),
           progress: ppgProgress(ppg),
+          score: ppgScore(ppg, ratio),
         })),
+        selfFilled: {
+          participation: user.participation_pct === null ? null : Number(user.participation_pct),
+          teamPlayer: user.team_player_pct === null ? null : Number(user.team_player_pct),
+        },
         enrollment: {
           declared: user.enroll_target || null,
           completed: enrollmentItems.filter((e) => e.progress >= 100).length,
           inProgress: enrollmentItems.filter((e) => e.progress > 0 && e.progress < 100).length,
+          counted: enrollmentItems.filter((e) => e.counted).length,
           items: enrollmentItems,
         },
         cs: {
@@ -156,24 +174,12 @@ function position(list, predicate) {
   return item && item.rank ? { rank: item.rank, total: list.filter((i) => i.rank).length } : null;
 }
 
-/** Averages and status counts for a set of participants (an SG, an LP, …). */
-function aggregate(members, expected) {
+/** Averages for a set of participants (an SG, an LP, …). */
+function aggregate(members) {
   const pillars = Object.fromEntries(
     PILLARS.map((p) => [p.key, average(members.map((m) => m.breakdown[p.key]))]),
   );
-  const score = average(members.map((m) => m.score));
-  const counts = { 'on-track': 0, warning: 0, behind: 0 };
-  members.forEach((m) => {
-    if (m.status) counts[m.status.key] += 1;
-  });
-  return {
-    members: members.length,
-    score,
-    pillars,
-    expected,
-    status: members.length ? progressStatus(score, expected) : null,
-    counts,
-  };
+  return { members: members.length, score: average(members.map((m) => m.score)), pillars };
 }
 
 /**
@@ -186,13 +192,12 @@ async function buildBoard(user, today = new Date()) {
     leaderboardRepository.loadPillarData(),
     leaderboardRepository.listLps(),
   ]);
-  const expectedByLp = new Map(
-    lps.map((lp) => [lp.id, expectedProgress(lp.start_date, env.program.weeks, today)]),
+  const ratioByLp = new Map(
+    lps.map((lp) => [lp.id, paceRatio(lp.start_date, env.program.weeks, today)]),
   );
-  const everyone = scoreParticipants(users, data, expectedByLp);
+  const everyone = scoreParticipants(users, data, ratioByLp, today);
   const me = everyone.find((p) => p.id === user.id) || null;
   const myLp = lps.find((lp) => lp.id === user.lpId) || null;
-  const expected = myLp ? expectedByLp.get(myLp.id) : null;
 
   const lpParticipants = rank(everyone.filter((p) => p.lpId === user.lpId));
   const sgParticipants = rank(everyone.filter((p) => p.sgId === user.sgId));
@@ -205,7 +210,7 @@ async function buildBoard(user, today = new Date()) {
         id: group.id,
         name: group.name,
         isMine: group.id === user.sgId,
-        ...aggregate(members, expected),
+        ...aggregate(members),
       };
     }),
   );
@@ -221,14 +226,14 @@ async function buildBoard(user, today = new Date()) {
         endDate: lp.end_date,
         groups: new Set(members.map((m) => m.sgId)).size,
         isMine: lp.id === user.lpId,
-        ...aggregate(members, expectedByLp.get(lp.id)),
+        ...aggregate(members),
       };
     }),
   );
 
-  const lpSummary = aggregate(lpParticipants, expected);
+  const lpSummary = aggregate(lpParticipants);
   const ranked = lpParticipants.map((p) => ({ ...p, isMe: p.id === user.id }));
-  const withStatus = ranked.filter((p) => p.status);
+  const week = myLp ? programWeek(myLp.start_date, env.program.weeks, today) : null;
 
   return {
     me,
@@ -242,17 +247,13 @@ async function buildBoard(user, today = new Date()) {
             code: myLp.code,
             startDate: myLp.start_date,
             endDate: myLp.end_date,
-            expected,
-            week: programWeek(myLp.start_date, env.program.weeks, today),
+            week,
+            // Share of each declaration due by this week (week / 13).
+            pace: week ? round1(ratioByLp.get(myLp.id) * 100) : null,
           }
         : null,
       ...lpSummary,
       top: ranked.filter((p) => p.rank).slice(0, 3),
-      // Furthest behind the expected progress first.
-      attention: withStatus
-        .filter((p) => p.status.key !== 'on-track')
-        .sort((a, b) => a.status.gap - b.status.gap)
-        .slice(0, 5),
     },
     positions: {
       sg: position(sgParticipants, (p) => p.id === user.id),

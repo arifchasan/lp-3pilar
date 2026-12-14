@@ -143,18 +143,22 @@ describe('PPG', () => {
 describe('Enrollment, CS and LS', () => {
   beforeEach(resetDatabase);
 
-  it('enrollment is 100% when all four steps are checked', async () => {
+  it('enrollment is 100% once the office has confirmed it', async () => {
     const client = agent();
     await signIn(client);
     await post(client, '/enrollment', { title: 'LP Batch 1' });
     const [enrollment] = await db.execute('SELECT id FROM enrollments');
-    for (const step of ['form', 'dp', 'pr', 'pelunasan']) {
-      await post(client, `/enrollment/${enrollment.id}/step`, { step, done: '1' });
-    }
-    const page = await client.get('/enrollment');
-    expect(page.text).toContain('4 dari 4 langkah');
-    await post(client, `/enrollment/${enrollment.id}/step`, { step: 'dp', done: '0' });
-    expect((await client.get('/enrollment')).text).toContain('3 dari 4 langkah');
+    let page = await client.get('/enrollment');
+    expect(page.text).toContain('Sudah konfirmasi office OK');
+    expect(page.text).toContain('Menunggu konfirmasi office');
+
+    await post(client, `/enrollment/${enrollment.id}/step`, { step: 'office', done: '1' });
+    page = await client.get('/enrollment');
+    expect(page.text).toContain('Office OK');
+    expect(page.text).toContain('Ikut Basic yang mana?');
+
+    await post(client, `/enrollment/${enrollment.id}/step`, { step: 'office', done: '0' });
+    expect((await client.get('/enrollment')).text).toContain('Menunggu konfirmasi office');
   });
 
   it('community service sums weekly hours toward 13', async () => {

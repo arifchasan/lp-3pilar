@@ -51,8 +51,7 @@ async function main() {
   await ppgService.recordValue(userId, business.id, '40');
 
   const enrollment = await enrollmentService.create(userId, { title: 'Leadership Program' });
-  await enrollmentService.setStep(userId, enrollment.id, 'form', true);
-  await enrollmentService.setStep(userId, enrollment.id, 'dp', true);
+  await enrollmentService.setStep(userId, enrollment.id, 'office', true);
 
   await csService.addHours(userId, { hours: '3', note: 'Bakti sosial' });
 

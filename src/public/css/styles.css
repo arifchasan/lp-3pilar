@@ -28,6 +28,10 @@
   --cs-soft: #e5f6ea;
   --ls: #e3264a;
   --ls-soft: #fde8ec;
+  --part: #0a84c6;
+  --part-soft: #e4f2fb;
+  --team: #b25ad6;
+  --team-soft: #f5eafa;
 
   --success: #1e9e4a;
   --success-soft: #e5f6ea;
@@ -155,6 +159,20 @@ code {
 }
 .tone-text-ls {
   color: var(--ls);
+}
+.tone-text-part {
+  color: var(--part);
+}
+.tone-text-team {
+  color: var(--team);
+}
+.tone-part {
+  --tone: var(--part);
+  --tone-soft: var(--part-soft);
+}
+.tone-team {
+  --tone: var(--team);
+  --tone-soft: var(--team-soft);
 }
 .tone-ppg {
   --tone: var(--ppg);

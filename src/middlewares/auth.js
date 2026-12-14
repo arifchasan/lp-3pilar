@@ -24,6 +24,8 @@ function toPublicUser(row) {
     sgName: row.sg_name,
     enrollTarget: row.enroll_target,
     lsTargetBooks: row.ls_target_books,
+    participation: row.participation_pct === null ? null : Number(row.participation_pct),
+    teamPlayer: row.team_player_pct === null ? null : Number(row.team_player_pct),
     onboarded: Boolean(row.onboarded_at),
     mustChangePassword: Boolean(row.must_change_password),
   };

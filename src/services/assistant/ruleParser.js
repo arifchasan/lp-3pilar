@@ -26,24 +26,27 @@ function firstNumber(text) {
 }
 
 const STEP_PATTERNS = [
-  ['pelunasan', /\b(pelunasan|lunas|melunasi)\b/],
-  ['dp', /\b(dp|down ?payment|uang muka)\b/],
-  ['form', /\b(form|formulir|pendaftaran)\b/],
-  ['pr', /\bpr\b/],
+  ['office', /\b(office|kantor|konfirmasi|dikonfirmasi|terkonfirmasi|lunas|pelunasan)\b/],
 ];
 
 const ALL_STEPS =
-  /\b(semua (proses|langkah|tahap|tahapan|step)|selesai semua|sudah semua|beres semua|lengkap|komplit|full)\b/;
+  /\b(semua (proses|langkah|tahap|tahapan|step)|selesai semua|sudah semua|beres semua|lengkap|komplit|full|ok|oke|okay)\b/;
 const ENROLL_WORD = /\b(enroll|enrol|enrollment|di-?enroll)\b/;
-const NAME_AFTER_ENROLL =
-  /\b(?:enroll(?:ment)?|enrol)\s+(?:atas nama\s+|untuk\s+|si\s+|pak\s+|bu\s+|ibu\s+|bapak\s+)?([a-z][a-z.'-]*(?:\s+[a-z][a-z.'-]*){0,3}?)\s+(?=sudah|udah|telah|selesai|beres|lengkap|lunas|bayar|isi|dp|pr|pelunasan|form|semua|belum|ikut|basic)/i;
+const STATUS_WORDS =
+  'sudah|udah|telah|selesai|beres|lengkap|lunas|office|konfirmasi|ok|oke|semua|belum|ikut|basic';
+// The name after "enroll", up to a status word; it never starts with one.
+const NAME_AFTER_ENROLL = new RegExp(
+  `\\b(?:enroll(?:ment)?|enrol)\\s+(?:atas nama\\s+|untuk\\s+|si\\s+|pak\\s+|bu\\s+|ibu\\s+|bapak\\s+)?` +
+    `(?!(?:${STATUS_WORDS})\\b)([a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}?)\\s+(?=(?:${STATUS_WORDS})\\b)`,
+  'i',
+);
 
 function titleCase(value) {
   return value.replace(/\b([a-z])/g, (c) => c.toUpperCase());
 }
 
 /**
- * "enroll Budi sudah selesai semua proses" => all four steps for Budi.
+ * "enroll Budi sudah konfirmasi office" / "... selesai semua" => office OK for Budi.
  * Unknown names become a new enrollment.
  */
 function parseEnrollment(text, lower, overview) {
@@ -67,9 +70,9 @@ function parseEnrollment(text, lower, overview) {
   }
   if (!step && !(allSteps && (match || ENROLL_WORD.test(lower)))) return null;
 
-  const stepKey = allSteps ? 'all' : step[0];
+  const stepKey = 'office';
   const done = !/\b(belum|batal|dibatalkan|cancel)\b/.test(lower);
-  const label = stepKey === 'all' ? 'semua langkah' : stepKey.toUpperCase();
+  const label = 'konfirmasi office OK';
 
   if (match) {
     return {

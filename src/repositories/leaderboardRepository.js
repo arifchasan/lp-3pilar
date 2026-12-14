@@ -11,7 +11,8 @@ async function loadPillarData() {
        FROM ppgs WHERE archived_at IS NULL ORDER BY created_at, id`,
     ),
     database.execute(
-      `SELECT e.user_id, e.title, e.form_at, e.dp_at, e.pr_at, e.pelunasan_at, b.name AS basic_name
+      `SELECT e.user_id, e.title, e.office_ok_at, e.basic_id,
+         b.name AS basic_name, DATE_FORMAT(b.starts_on, '%Y-%m-%d') AS basic_starts_on
        FROM enrollments e LEFT JOIN basics b ON b.id = e.basic_id ORDER BY e.created_at, e.id`,
     ),
     database.execute(

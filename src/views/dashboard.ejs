@@ -26,26 +26,44 @@
   <%- include('partials/icon', { name: 'arrow' }) %>
 </a>
 
+<form method="post" action="/nilai-diri" class="card form self-scores">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <input type="hidden" name="_back" value="/" />
+  <h2 class="card-title">Partisipasi &amp; Team player</h2>
+  <p class="muted small">Isi persentase menurut penilaianmu. Keduanya masuk skor pencapaian bersama PPG dan Enrollment.</p>
+  <div class="field-row">
+    <label class="field">
+      <span class="field-label"><span class="dot tone-part"></span>Partisipasi</span>
+      <div class="input-unit"><input type="text" inputmode="decimal" name="participation" value="<%= currentUser.participation === null ? '' : format.number(currentUser.participation) %>" placeholder="80" /><span>%</span></div>
+    </label>
+    <label class="field">
+      <span class="field-label"><span class="dot tone-team"></span>Team player</span>
+      <div class="input-unit"><input type="text" inputmode="decimal" name="team_player" value="<%= currentUser.teamPlayer === null ? '' : format.number(currentUser.teamPlayer) %>" placeholder="86" /><span>%</span></div>
+    </label>
+  </div>
+  <button class="button button-ghost button-block" type="submit">Simpan</button>
+</form>
+
 <section class="pillars" aria-label="Ringkasan pilar">
   <a href="/ppg" class="pillar tone-ppg">
-    <%- include('partials/ring', { value: o.ppgAverage, tone: 'ppg', size: 'md', label: 'PPG' }) %>
+    <%- include('partials/ring', { value: board.me ? board.me.breakdown.ppg : o.ppgAverage, tone: 'ppg', size: 'md', label: 'PPG' }) %>
     <span class="pillar-name">PPG</span>
     <span class="pillar-meta"><%= o.ppgs.length %>/3 aktif</span>
   </a>
   <a href="/enrollment" class="pillar tone-enroll">
-    <%- include('partials/ring', { value: o.enrollmentAverage, tone: 'enroll', size: 'md', label: 'Enrollment' }) %>
+    <%- include('partials/ring', { value: board.me ? board.me.breakdown.enrollment : o.enrollmentAverage, tone: 'enroll', size: 'md', label: 'Enrollment' }) %>
     <span class="pillar-name">Enroll</span>
     <span class="pillar-meta"><%= o.enrollCompleted %>/<%= o.enrollTarget || o.enrollments.length %> lunas</span>
   </a>
   <a href="/cs" class="pillar tone-cs">
     <%- include('partials/ring', { value: o.cs.progress, tone: 'cs', size: 'md', label: 'Community Service' }) %>
     <span class="pillar-name">CS</span>
-    <span class="pillar-meta"><%= format.number(o.cs.total) %>/<%= o.cs.target %> jam</span>
+    <span class="pillar-meta"><%= format.number(o.cs.total) %>/<%= o.cs.target %> jam · di luar skor</span>
   </a>
   <a href="/ls" class="pillar tone-ls">
     <%- include('partials/ring', { value: o.lsProgress, tone: 'ls', size: 'md', label: 'Leadership Study' }) %>
     <span class="pillar-name">LS</span>
-    <span class="pillar-meta"><%= o.finishedBooks.length %>/<%= o.lsTarget || '–' %> buku</span>
+    <span class="pillar-meta"><%= o.finishedBooks.length %>/<%= o.lsTarget || '–' %> buku · di luar skor</span>
   </a>
 </section>
 

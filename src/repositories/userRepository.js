@@ -2,7 +2,8 @@
 
 const database = require('../config/database');
 
-const SELECT = `SELECT u.id, u.email, u.name, u.must_change_password, u.lp_id, u.sg_id, u.enroll_target, u.ls_target_books, u.onboarded_at,
+const SELECT = `SELECT u.id, u.email, u.name, u.must_change_password, u.lp_id, u.sg_id, u.enroll_target, u.ls_target_books,
+    u.participation_pct, u.team_player_pct, u.onboarded_at,
     u.last_login_at, u.created_at,
     u.updated_at, l.code AS lp_code, s.name AS sg_name
   FROM users u
@@ -71,6 +72,14 @@ async function updateGroup(id, { lpId, sgId }) {
 }
 
 /** Participants with their LP/SG, used for rankings. */
+/** Self-assessed participation and team-player percentages (0–100). */
+async function updateSelfScores(id, { participation, teamPlayer }) {
+  await database.execute(
+    'UPDATE users SET participation_pct = ?, team_player_pct = ? WHERE id = ?',
+    [participation, teamPlayer, id],
+  );
+}
+
 async function listWithGroups() {
   return database.execute(`${SELECT} WHERE u.sg_id IS NOT NULL ORDER BY u.name`);
 }
@@ -111,4 +120,5 @@ module.exports = {
   updateName,
   updateGroup,
   listWithGroups,
+  updateSelfScores,
 };

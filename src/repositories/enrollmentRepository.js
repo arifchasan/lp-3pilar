@@ -3,8 +3,9 @@
 const database = require('../config/database');
 const { ENROLLMENT_STEPS } = require('../utils/progress');
 
-const SELECT = `SELECT e.id, e.user_id, e.title, e.form_at, e.dp_at, e.pr_at, e.pelunasan_at,
-    e.basic_id, b.name AS basic_name, e.created_at, e.updated_at
+const SELECT = `SELECT e.id, e.user_id, e.title, e.office_ok_at,
+    e.basic_id, b.name AS basic_name, DATE_FORMAT(b.starts_on, '%Y-%m-%d') AS basic_starts_on,
+    e.created_at, e.updated_at
   FROM enrollments e LEFT JOIN basics b ON b.id = e.basic_id`;
 const STEP_COLUMNS = new Map(ENROLLMENT_STEPS.map((step) => [step.key, step.column]));
 
@@ -53,9 +54,11 @@ async function remove(id) {
 
 async function listBasics(lpId) {
   if (!lpId) return [];
-  return database.execute('SELECT id, name FROM basics WHERE lp_id = ? ORDER BY sort_order, name', [
-    lpId,
-  ]);
+  return database.execute(
+    `SELECT id, name, DATE_FORMAT(starts_on, '%Y-%m-%d') AS starts_on
+     FROM basics WHERE lp_id = ? ORDER BY sort_order, name`,
+    [lpId],
+  );
 }
 
 module.exports = {

@@ -2,7 +2,7 @@
 
 const ApiError = require('../utils/apiError');
 const enrollmentRepository = require('../repositories/enrollmentRepository');
-const { enrollmentProgress, ENROLLMENT_STEPS } = require('../utils/progress');
+const { enrollmentProgress, enrollmentCounts, ENROLLMENT_STEPS } = require('../utils/progress');
 const { requireText } = require('../utils/input');
 
 function decorate(enrollment) {
@@ -11,7 +11,9 @@ function decorate(enrollment) {
     ...enrollment,
     progress,
     complete: progress >= 100,
-    // The Basic choice appears once Form, DP, PR and Pelunasan are all done.
+    // Counts towards the score once its Basic's month has arrived.
+    counted: enrollmentCounts(enrollment),
+    // The Basic choice appears once the office has confirmed the enrollment.
     needsBasic: progress >= 100 && !enrollment.basic_id,
     steps: ENROLLMENT_STEPS.map((step) => ({
       ...step,
@@ -54,7 +56,7 @@ async function basicsFor(lpId) {
 async function setBasic(userId, lpId, id, basicId) {
   const enrollment = await getForUser(userId, id);
   if (!enrollment.complete) {
-    throw ApiError.badRequest('Basic dipilih setelah Form, DP, PR dan Pelunasan lengkap');
+    throw ApiError.badRequest('Basic dipilih setelah enrollment dikonfirmasi office OK');
   }
   const basics = await basicsFor(lpId);
   const basic = basics.find((b) => b.id === Number(basicId));

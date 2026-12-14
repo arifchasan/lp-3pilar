@@ -172,14 +172,14 @@ function normalise(raw, overview) {
       const after = enrollmentProgress(patch);
       const complete = after >= 100;
       if (raw.type === 'enrollment_basic' && !complete) {
-        return { error: `Basic untuk ${title} dipilih setelah semua langkah lengkap` };
+        return { error: `Basic untuk ${title} dipilih setelah dikonfirmasi office OK` };
       }
       if (raw.type === 'enrollment_basic' && !basic) {
         return {
           error: 'Basic tidak dikenal. Pilihan: ' + overview.basics.map((b) => b.name).join(', '),
         };
       }
-      // Basic only applies once Form, DP, PR and Pelunasan are complete.
+      // Basic only applies once the office has confirmed the enrollment.
       const basicId = complete && basic ? basic.id : null;
 
       const details = [];

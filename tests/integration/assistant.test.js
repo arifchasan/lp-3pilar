@@ -59,7 +59,7 @@ describe('AI assistant (offline rules engine)', () => {
     const cases = [
       ['buku sudah saya baca 18 halaman', 'LS'],
       ['community service minggu ini 2 jam', 'CS'],
-      ['DP sudah saya bayar', 'Enrollment'],
+      ['enrollment sudah konfirmasi office', 'Enrollment'],
       ['sudah selesai 3 bab', 'PPG'],
     ];
     for (const [text, pillar] of cases) {
@@ -74,8 +74,8 @@ describe('AI assistant (offline rules engine)', () => {
     const [cs] = await db.execute('SELECT SUM(hours) AS total, MAX(source) AS source FROM cs_logs');
     expect(Number(cs.total)).toBe(2);
     expect(cs.source).toBe('ai');
-    const [enrollment] = await db.execute('SELECT dp_at FROM enrollments');
-    expect(enrollment.dp_at).not.toBeNull();
+    const [enrollment] = await db.execute('SELECT office_ok_at FROM enrollments');
+    expect(enrollment.office_ok_at).not.toBeNull();
   });
 
   it('handles several updates in one sentence', async () => {
@@ -87,11 +87,11 @@ describe('AI assistant (offline rules engine)', () => {
     expect(response.body.data.previews[0].detail).toContain('74,5');
   });
 
-  it('checks all four enrollment steps for "selesai semua proses"', async () => {
+  it('checks office OK for "selesai semua proses" or "sudah OK office"', async () => {
     const client = await setup(); // has one enrollment: "LP Batch 1"
     await post(client, '/enrollment', { title: 'Budi Santoso' });
 
-    // Existing person => all four steps checked.
+    // Existing person => office OK checked.
     let response = await apiPost(client, '/api/v1/assistant/propose', {
       text: 'enroll Budi sudah selesai semua proses',
     });
@@ -104,11 +104,9 @@ describe('AI assistant (offline rules engine)', () => {
       proposalId: response.body.data.proposalId,
     });
     const [budi] = await db.execute("SELECT * FROM enrollments WHERE title = 'Budi Santoso'");
-    for (const column of ['form_at', 'dp_at', 'pr_at', 'pelunasan_at']) {
-      expect(budi[column], column).not.toBeNull();
-    }
+    expect(budi.office_ok_at).not.toBeNull();
 
-    // New person => added with every step checked.
+    // New person => added, already confirmed.
     response = await apiPost(client, '/api/v1/assistant/propose', {
       text: 'enroll citra lestari sudah lengkap semua',
     });
@@ -117,13 +115,13 @@ describe('AI assistant (offline rules engine)', () => {
       proposalId: response.body.data.proposalId,
     });
     const [citra] = await db.execute("SELECT * FROM enrollments WHERE title = 'Citra Lestari'");
-    expect(citra.pelunasan_at).not.toBeNull();
+    expect(citra.office_ok_at).not.toBeNull();
 
-    // Single step for a named person.
+    // "Batal" unchecks it for a named person.
     response = await apiPost(client, '/api/v1/assistant/propose', {
-      text: 'DP Citra sudah dibayar',
+      text: 'konfirmasi office Citra batal',
     });
-    expect(response.body.data.previews[0].title).toBe('Citra Lestari');
+    expect(response.body.data.previews[0]).toMatchObject({ title: 'Citra Lestari', after: 0 });
   });
 
   it('offers the Basic choice once an enrollment is complete', async () => {

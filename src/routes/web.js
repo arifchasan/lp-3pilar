@@ -62,6 +62,7 @@ router.use((req, res, next) =>
 );
 
 router.get('/', page.dashboard);
+router.post('/nilai-diri', writeLimiter, page.selfScoresUpdate);
 router.get('/peringkat', page.ranking);
 router.post('/peringkat/peserta/:id/komentar', writeLimiter, page.commentCreate);
 router.post('/peringkat/komentar/:id/hapus', writeLimiter, page.commentDelete);

@@ -14,23 +14,50 @@ function round1(value) {
   return Math.round(value * 10) / 10;
 }
 
-/**
- * PPG progress. Works for all three metric types because percent PPGs are
- * stored with start 0 and target 100:
- *   decrease 78 -> 68, current 74  => (74-78)/(68-78) = 40%
- *   increase  0 -> 18, current 9   => 50%
- */
-function ppgProgress({ start_value: start, target_value: target, current_value: current }) {
-  const span = Number(target) - Number(start);
-  if (span === 0) return Number(current) === Number(target) ? 100 : 0;
-  return round1(clampPercent(((Number(current) - Number(start)) / span) * 100));
+// Relationship PPGs (hubungan, relasi, keluarga, …) are a plain percentage.
+const RELATIONSHIP_PATTERN =
+  /\b(hubungan|relasi|relationship|keluarga|pasangan|suami|istri|pernikahan|rumah\s*tangga|pacar(an)?|persahabatan|pertemanan|silaturah?mi|orang\s*tua|marriage|family|friendship)\b/i;
+
+function isRelationshipPpg(title) {
+  return RELATIONSHIP_PATTERN.test(String(title || ''));
 }
 
+/**
+ * Progress of a PPG towards its declaration. Percent PPGs are stored with
+ * start 0 and target 100.
+ *   Relationship: a plain percentage of the declaration, ignoring the start
+ *     value: 80% => 80%; 4 -> 10, now 8 => 8/10 = 80%.
+ *   Others: the change achieved over the change declared:
+ *     decrease 78 -> 68, now 74 => (74-78)/(68-78) = 40%
+ *     increase  0 -> 18, now 9  => 50%
+ */
+function rawPpgProgress({
+  title,
+  metric_type: type,
+  start_value: start,
+  target_value: target,
+  current_value: current,
+}) {
+  const now = Number(current);
+  if (isRelationshipPpg(title)) {
+    if (type === 'decrease') {
+      return now <= 0 ? 100 : clampPercent((Number(target) / now) * 100);
+    }
+    if (!Number(target)) return 0;
+    return clampPercent((now / Number(target)) * 100);
+  }
+  const span = Number(target) - Number(start);
+  if (span === 0) return now === Number(target) ? 100 : 0;
+  return clampPercent(((now - Number(start)) / span) * 100);
+}
+
+function ppgProgress(ppg) {
+  return round1(rawPpgProgress(ppg));
+}
+
+// One check per enrollment: the office has confirmed it.
 const ENROLLMENT_STEPS = Object.freeze([
-  { key: 'form', column: 'form_at', label: 'Isi Form' },
-  { key: 'dp', column: 'dp_at', label: 'DP' },
-  { key: 'pr', column: 'pr_at', label: 'PR' },
-  { key: 'pelunasan', column: 'pelunasan_at', label: 'Pelunasan' },
+  { key: 'office', column: 'office_ok_at', label: 'Sudah konfirmasi office OK' },
 ]);
 
 function enrollmentProgress(enrollment) {
@@ -49,14 +76,26 @@ function bookProgress({ pages_read: read, total_pages: total }) {
 }
 
 /**
- * Enrollment pillar: each enrollment (person) is worth 1 when all four steps
- * are done. With a target of N people, progress = sum / N. Without a target
- * it falls back to the average of the existing enrollments.
+ * An enrollment counts once the month of its Basic has arrived (Basic
+ * Desember counts from 1 December). Without a Basic it does not count yet;
+ * a Basic without a known month counts as soon as it is chosen.
  */
-function enrollmentOverall(enrollments, target) {
-  const values = enrollments.map((e) =>
-    e.progress !== undefined ? e.progress : enrollmentProgress(e),
-  );
+function enrollmentCounts(enrollment, today = todayIso()) {
+  if (!enrollment.basic_id && !enrollment.basic_name) return false;
+  const startsOn = enrollment.basic_starts_on;
+  return !startsOn || String(startsOn).slice(0, 10) <= today;
+}
+
+/**
+ * Enrollment pillar: each counted enrollment (person) is worth 1 when all
+ * four steps are done. With a target of N people, progress = sum / N.
+ * Without a target it falls back to the average of the existing enrollments.
+ */
+function enrollmentOverall(enrollments, target, today = todayIso()) {
+  const values = enrollments.map((e) => {
+    if (!enrollmentCounts(e, today)) return 0;
+    return e.progress !== undefined ? e.progress : enrollmentProgress(e);
+  });
   if (target > 0) {
     return round1(clampPercent(values.reduce((sum, v) => sum + v, 0) / target));
   }
@@ -96,22 +135,30 @@ function programWeek(startDate, totalWeeks, today = new Date()) {
 }
 
 /**
- * The progress that should be reached by the end of the current program
- * week: week / totalWeeks (e.g. week 6 of 13 => 46%). Null without a start date.
+ * Share of the declaration that should be reached by now: week / totalWeeks
+ * (week 6 of 13 => 6/13). Before the start it counts as week 1; without a
+ * start date it is 1 (the whole declaration).
  */
-function expectedProgress(startDate, totalWeeks, today = new Date()) {
+function paceRatio(startDate, totalWeeks, today = new Date()) {
   const position = programWeek(startDate, totalWeeks, today);
-  if (!position) return null;
-  return round1((position.week / position.total) * 100);
+  if (!position) return 1;
+  return Math.max(1, position.week) / position.total;
 }
 
-/** on-track / warning (≤10 points behind) / behind, or null without a period. */
-function progressStatus(actual, expected) {
-  if (expected === null || expected === undefined) return null;
-  const gap = round1(actual - expected);
-  if (gap >= 0) return { key: 'on-track', label: 'On track', gap };
-  if (gap >= -10) return { key: 'warning', label: 'Sedikit tertinggal', gap };
-  return { key: 'behind', label: 'Tertinggal', gap };
+/**
+ * Result against the declaration due by this week, capped at 100%:
+ * progress% / (week / totalWeeks). Declared 13, week 6 of 13 => 6 due;
+ * 6 done => 100%, 3 done => 50%.
+ */
+function paceScore(progressPercent, ratio) {
+  if (!(ratio > 0)) return round1(clampPercent(progressPercent));
+  return round1(clampPercent(Number(progressPercent) / ratio));
+}
+
+/** A PPG's value in the score: relationship PPGs as they are, others against the pace. */
+function ppgScore(ppg, ratio) {
+  const progress = rawPpgProgress(ppg);
+  return isRelationshipPpg(ppg.title) ? round1(progress) : paceScore(progress, ratio);
 }
 
 /** Monday (UTC date string YYYY-MM-DD) of the week that contains `date`. */
@@ -144,9 +191,12 @@ module.exports = {
   hoursProgress,
   bookProgress,
   enrollmentOverall,
+  enrollmentCounts,
   lsOverall,
-  expectedProgress,
-  progressStatus,
+  isRelationshipPpg,
+  paceRatio,
+  paceScore,
+  ppgScore,
   weekStart,
   ENROLLMENT_STEPS,
 };

@@ -64,6 +64,18 @@ const dayMonthFormatter = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'UTC',
 });
 
+const monthYearFormatter = new Intl.DateTimeFormat('id-ID', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "Desember 2026" for a YYYY-MM-DD date. */
+function monthYear(iso) {
+  const d = new Date(`${String(iso || '').slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? '–' : monthYearFormatter.format(d);
+}
+
 /** "26 Okt – 1 Nov 2026" for the Monday–Sunday week starting at `mondayIso`. */
 function weekRange(mondayIso) {
   const start = new Date(`${mondayIso}T00:00:00Z`);
@@ -72,4 +84,14 @@ function weekRange(mondayIso) {
   return `${dayMonthFormatter.format(start)} – ${dayMonthFormatter.format(end)} ${end.getUTCFullYear()}`;
 }
 
-module.exports = { number, percent, date, dateTime, weekRange, initials, firstName, safeJson };
+module.exports = {
+  number,
+  percent,
+  date,
+  dateTime,
+  weekRange,
+  monthYear,
+  initials,
+  firstName,
+  safeJson,
+};

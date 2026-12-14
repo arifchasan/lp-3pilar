@@ -383,7 +383,7 @@
           );
         }
         ideas.push('Community service minggu ini 2 jam');
-        if ((data.enrollments || []).length) ideas.push('DP enrollment sudah dibayar');
+        if ((data.enrollments || []).length) ideas.push('Enrollment sudah konfirmasi office OK');
         chipsBox.innerHTML = '';
         ideas.slice(0, 6).forEach(function (idea) {
           var chip = el('button', 'chip', idea.trim());

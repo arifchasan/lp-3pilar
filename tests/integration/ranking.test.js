@@ -12,11 +12,12 @@ describe('peringkat & laporan', () => {
   async function seed() {
     const ana = agent();
     await signIn(ana, 'ana@example.com', 'Ana', 'Avengers');
-    await post(ana, '/cs', { hours: '13' }); // CS 100% => score 25
+    await post(ana, '/cs', { hours: '13' }); // CS is tracked but not scored
+    await post(ana, '/nilai-diri', { participation: '100', team_player: '100%' }); // score 50
 
     const budi = agent();
     await signIn(budi, 'budi@example.com', 'Budi', 'Garuda');
-    await post(budi, '/cs', { hours: '6.5' }); // CS 50% => score 12.5
+    await post(budi, '/nilai-diri', { participation: '50', team_player: '' }); // score 12.5
     await post(budi, '/ppg', {
       title: 'Turun berat badan',
       metric_type: 'decrease',
@@ -65,19 +66,33 @@ describe('peringkat & laporan', () => {
     expect(page.text).toMatch(/68 <small>kg/); // deklarasi
   });
 
-  it('compares progress with the target for the current program week', async () => {
+  it('scores PPG and Enrollment against the declaration due this week', async () => {
     const { budi } = await seed();
+    const [ppg] = await db.execute('SELECT id FROM ppgs');
+    await post(budi, `/ppg/${ppg.id}/progress`, { value: '75' }); // 3 of 10 kg = 30%
+    await post(budi, '/nilai-diri', { participation: '80', team_player: '86' });
+
     const noPeriod = await budi.get('/peringkat');
     expect(noPeriod.text).toContain('belum diatur');
+    expect(noPeriod.text).toContain('Partisipasi');
+    expect(noPeriod.text).not.toContain('status-');
+    // No period: the whole declaration. (30 + 0 + 80 + 86) / 4 = 49.
+    expect(noPeriod.text).toContain('Skor kamu 49%');
 
-    // A period that is already over means 100% should be reached.
+    // Week 6 of 13: 6/13 of the declaration is due, so 30% => 65%.
+    const sixWeeksAgo = new Date(Date.now() - 37 * 86400000).toISOString().slice(0, 10);
+    await setPeriod(sixWeeksAgo, null);
+    const week6 = await budi.get('/peringkat');
+    expect(week6.text).toContain('Minggu 6 dari 13');
+    expect(week6.text).toContain('46%</strong>');
+    // (65 + 0 + 80 + 86) / 4 = 57.75
+    expect(week6.text).toContain('Skor kamu 58%');
+    expect((await budi.get('/peringkat?tab=individu')).text).toContain('PPG 65');
+
+    // A finished period means the whole declaration is due.
     await setPeriod('2020-01-01', '2020-06-30');
-    const summary = await budi.get('/peringkat');
-    expect(summary.text).toContain('target sampai minggu ini');
-    expect(summary.text).toContain('Minggu 13 dari 13');
-    expect(summary.text).toContain('periode selesai');
-    expect(summary.text).toContain('Perlu perhatian');
-    expect(summary.text).toContain('status-behind');
-    expect(summary.text).toContain('harus 100%');
+    const over = await budi.get('/peringkat');
+    expect(over.text).toContain('Minggu 13 dari 13');
+    expect(over.text).toContain('periode selesai');
   });
 });

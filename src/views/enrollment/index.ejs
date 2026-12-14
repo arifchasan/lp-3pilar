@@ -2,7 +2,7 @@
 <header class="page-head">
   <p class="eyebrow tone-text-enroll">Enrollment</p>
   <h1>Enrollment</h1>
-  <p class="muted">Setiap enrollment selesai jika Form, DP, PR dan Pelunasan sudah dicentang.</p>
+  <p class="muted">Setiap enrollment selesai jika sudah dikonfirmasi office OK. Enrollment masuk skor setelah bulan Basic-nya tiba.</p>
 </header>
 
 <section class="card target-card tone-enroll">
@@ -28,8 +28,8 @@
         <div class="goal-body">
           <h2 class="goal-title"><%= e.title %></h2>
           <p class="goal-meta">
-            <%= e.steps.filter((s) => s.done).length %> dari 4 langkah
-            <% if (e.complete && e.basic_name) { %> · <span class="basic-chip">Basic <%= e.basic_name %></span><% } %>
+            <%= e.complete ? 'Office OK' : 'Menunggu konfirmasi office' %>
+            <% if (e.complete && e.basic_name) { %> · <span class="basic-chip">Basic <%= e.basic_name %></span><% if (!e.counted) { %> <small class="muted">· dihitung mulai <%= format.monthYear(e.basic_starts_on) %></small><% } %><% } %>
           </p>
         </div>
         <form method="post" action="/enrollment/<%= e.id %>/hapus" data-confirm="Hapus enrollment &quot;<%= e.title %>&quot;?">
@@ -45,7 +45,7 @@
               <input type="hidden" name="step" value="<%= s.key %>" />
               <input type="hidden" name="done" value="<%= s.done ? '0' : '1' %>" />
               <button type="submit" class="check <%= s.done ? 'is-done' : '' %>" aria-pressed="<%= s.done %>">
-                <span class="check-box" aria-hidden="true"><%= s.done ? '✓' : i + 1 %></span>
+                <span class="check-box" aria-hidden="true"><%= s.done ? '✓' : '' %></span>
                 <span class="check-label"><%= s.label %></span>
                 <span class="check-meta"><%= s.done ? format.date(s.at) : 'Belum' %></span>
               </button>

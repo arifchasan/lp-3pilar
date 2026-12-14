@@ -74,7 +74,7 @@ async function transcribe(buffer, mimeType = 'audio/webm') {
   // Vocabulary hint so program terms are spelled the way the parser expects.
   form.append(
     'prompt',
-    'PPG, enroll, enrollment, DP, PR, pelunasan, isi form, Basic, CS, community service, LS, leadership study, halaman, buku, jam, berat badan, kg.',
+    'PPG, enroll, enrollment, konfirmasi office, office OK, Basic, CS, community service, LS, leadership study, halaman, buku, jam, berat badan, kg.',
   );
   const body = await request('/audio/transcriptions', { method: 'POST', body: form });
   return String(body?.text || '').trim();

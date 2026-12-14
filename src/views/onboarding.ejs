@@ -23,7 +23,7 @@
 
   <% } else if (step === 'enroll') { %>
     <h1 class="wizard-title"><span class="tone-text-enroll">Target Enroll</span></h1>
-    <p class="wizard-lead">Berapa orang yang kamu targetkan untuk di-enroll? Setiap enrollment dihitung selesai jika Form, DP, PR dan Pelunasan sudah lengkap.</p>
+    <p class="wizard-lead">Berapa orang yang kamu targetkan untuk di-enroll? Setiap enrollment dihitung selesai jika sudah dikonfirmasi office OK.</p>
     <form method="post" action="/mulai" class="card form">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <input type="hidden" name="step" value="enroll" />

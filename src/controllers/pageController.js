@@ -26,6 +26,19 @@ const dashboard = asyncHandler(async (req, res) => {
   res.render('dashboard', { pageTitle: 'Beranda', overview, board });
 });
 
+/** Partisipasi & Team player: percentages the participant fills in (empty = not yet). */
+function selfPercent(value, label) {
+  if (value === undefined || String(value).trim() === '') return null;
+  return requireNumber(String(value).replace('%', ''), label, { min: 0, max: 100 });
+}
+
+const selfScoresUpdate = formAction(async (req) => {
+  const participation = selfPercent(req.body.participation, 'Partisipasi');
+  const teamPlayer = selfPercent(req.body.team_player, 'Team player');
+  await userRepository.updateSelfScores(req.user.id, { participation, teamPlayer });
+  return { message: 'Partisipasi & Team player disimpan.' };
+}, '/');
+
 // ------------------------------------------------------------------- Ranking
 const RANKING_TABS = ['ringkasan', 'individu', 'sg', 'lp'];
 
@@ -329,6 +342,7 @@ const profilePassword = formAction(async (req) => {
 }, '/profil');
 
 module.exports = {
+  selfScoresUpdate,
   commentCreate,
   commentDelete,
   profilePassword,

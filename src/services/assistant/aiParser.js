@@ -49,7 +49,7 @@ const SCHEMA = {
           mode: { type: ['string', 'null'], enum: ['set', 'add', null] },
           hours: nullable('number'),
           enrollment_id: nullable('integer'),
-          step: { type: ['string', 'null'], enum: ['form', 'dp', 'pr', 'pelunasan', 'all', null] },
+          step: { type: ['string', 'null'], enum: ['office', 'all', null] },
           name: nullable('string'),
           basic: nullable('string'),
           done: nullable('boolean'),
@@ -103,15 +103,14 @@ Pilar dan aturan:
    - mode "set" jika peserta menyebut total/posisi halaman ("sudah baca 18 halaman", "sampai halaman 50").
    - mode "add" jika menyebut tambahan ("baca 10 halaman lagi", "hari ini baca 12 halaman").
 3. CS (Community Service, target total jam), aksi "cs_hours": isi hours = jam yang DITAMBAHKAN minggu ini.
-4. Enrollment (orang yang di-enroll; tiap orang punya langkah Isi Form, DP, PR, Pelunasan).
+4. Enrollment (orang yang di-enroll; tiap orang cukup satu centang: "Sudah konfirmasi office OK").
    - Aksi "enrollment_step" untuk orang yang SUDAH ada di data: isi enrollment_id, step, done.
-   - step = "all" jika peserta bilang semua proses/langkah sudah selesai/lengkap/beres
-     (mis. "enroll Budi sudah selesai semua proses" -> step "all"): Form, DP, PR dan Pelunasan dicentang.
-   - step = form|dp|pr|pelunasan untuk satu langkah. done = false jika dibatalkan/belum.
+   - step = "office" jika peserta bilang enrollment sudah dikonfirmasi office / OK / lunas / beres /
+     selesai semua (mis. "enroll Budi sudah OK office" -> step "office"). done = false jika dibatalkan/belum.
    - Aksi "enrollment_add" jika nama orang BELUM ada di data: isi name (nama orang, huruf kapital di awal kata)
      dan step (langkah yang sudah selesai, "all", atau null jika baru didaftarkan).
    - Jika nama tidak disebut dan hanya ada satu enrollment, gunakan itu; jika ada beberapa, minta klarifikasi.
-   - Basic: setelah Form, DP, PR dan Pelunasan lengkap, orang tsb memilih jadwal Basic (lihat pilihan_basic).
+   - Basic: setelah dikonfirmasi office OK, orang tsb memilih jadwal Basic (lihat pilihan_basic).
      Jika kalimat menyebut Basic (mis. "ikut basic Desember"), isi field basic dengan nama dari pilihan_basic.
      Boleh digabung dengan enrollment_step/enrollment_add. Jika HANYA memilih Basic untuk orang yang sudah
      lengkap, gunakan aksi "enrollment_basic" (enrollment_id/name + basic).

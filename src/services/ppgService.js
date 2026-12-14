@@ -97,6 +97,7 @@ async function updateDetails(userId, id, input) {
 
   const achieved =
     ppgProgress({
+      title: definition.title,
       metric_type: definition.metricType,
       start_value: definition.startValue,
       target_value: definition.targetValue,

@@ -3,24 +3,25 @@
 <div class="report">
   <div class="report-compare">
     <% pillars.forEach((pl) => { %>
-      <%- include('bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: p.breakdown[pl.key], expected: p.expected, tone: pl.tone }) %>
+      <%- include('bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: p.breakdown[pl.key], tone: pl.tone }) %>
     <% }) %>
   </div>
 
   <section class="report-block">
-    <h4><span class="dot tone-ppg"></span>PPG</h4>
+    <h4><span class="dot tone-ppg"></span>PPG <strong class="tone-text-ppg"><%= Math.round(p.breakdown.ppg) %>%</strong></h4>
     <% if (d.ppg.length === 0) { %><p class="muted small">Belum ada PPG aktif.</p><% } %>
     <% d.ppg.forEach((g, i) => { %>
       <div class="report-item">
         <div class="report-item-head">
-          <span><strong>PPG <%= i + 1 %>:</strong> <%= g.title %> <small class="muted">· <%= g.type %></small></span>
-          <strong class="tone-text-ppg"><%= Math.round(g.progress) %>%</strong>
+          <span><strong>PPG <%= i + 1 %>:</strong> <%= g.title %> <small class="muted">· <%= g.type %><%= g.relationship ? ' · hubungan' : '' %></small></span>
+          <strong class="tone-text-ppg" title="<%= Math.round(g.progress) %>% dari deklarasi"><%= Math.round(g.score) %>%</strong>
         </div>
         <dl class="kv">
           <div><dt>Sebelumnya</dt><dd><%= n(g.before) %> <small><%= g.unit %></small></dd></div>
           <div><dt>Deklarasi</dt><dd><%= n(g.declared) %> <small><%= g.unit %></small></dd></div>
           <div><dt>Sekarang</dt><dd><strong><%= n(g.now) %></strong> <small><%= g.unit %></small></dd></div>
         </dl>
+        <% if (!g.relationship && g.score !== g.progress) { %><p class="report-note"><%= Math.round(g.progress) %>% dari seluruh deklarasi</p><% } %>
       </div>
     <% }) %>
   </section>
@@ -30,15 +31,24 @@
     <dl class="kv">
       <div><dt>Sebelumnya</dt><dd>0 <small>orang</small></dd></div>
       <div><dt>Deklarasi</dt><dd><%= d.enrollment.declared ? d.enrollment.declared : '–' %> <small>orang</small></dd></div>
-      <div><dt>Sekarang</dt><dd><strong><%= d.enrollment.completed %></strong> <small>lunas<%= d.enrollment.inProgress ? ' · ' + d.enrollment.inProgress + ' proses' : '' %></small></dd></div>
+      <div><dt>Sekarang</dt><dd><strong><%= d.enrollment.completed %></strong> <small>lunas<%= d.enrollment.inProgress ? ' · ' + d.enrollment.inProgress + ' proses' : '' %> · <%= d.enrollment.counted %> dihitung</small></dd></div>
     </dl>
+    <p class="report-note">Dihitung setelah bulan Basic-nya tiba.</p>
     <% if (d.enrollment.items.length) { %>
       <ul class="report-list">
         <% d.enrollment.items.forEach((e) => { %>
-          <li><span><%= e.title %><% if (e.basic) { %> <small class="basic-chip">· Basic <%= e.basic %></small><% } %></span><strong><%= Math.round(e.progress) %>%</strong></li>
+          <li><span><%= e.title %><% if (e.basic) { %> <small class="basic-chip">· Basic <%= e.basic %></small><% } %><% if (!e.counted) { %> <small class="muted">· belum dihitung</small><% } %></span><strong><%= Math.round(e.progress) %>%</strong></li>
         <% }) %>
       </ul>
     <% } %>
+  </section>
+
+  <section class="report-block">
+    <h4><span class="dot tone-part"></span>Partisipasi &amp; Team player</h4>
+    <dl class="kv">
+      <div><dt>Partisipasi</dt><dd><strong class="tone-text-part"><%= d.selfFilled.participation === null ? '–' : n(d.selfFilled.participation) + '%' %></strong></dd></div>
+      <div><dt>Team player</dt><dd><strong class="tone-text-team"><%= d.selfFilled.teamPlayer === null ? '–' : n(d.selfFilled.teamPlayer) + '%' %></strong></dd></div>
+    </dl>
   </section>
 
   <section class="report-block">

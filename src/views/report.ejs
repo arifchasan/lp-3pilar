@@ -11,7 +11,7 @@
   </div>
   <button type="button" class="button button-ghost no-print" data-print>Cetak / PDF</button>
 </header>
-<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor = rata-rata progres PPG, Enrollment dan CS (LS tetap dipantau, tapi tidak dihitung di skor). Target naik 1/<%= board.summary.lp && board.summary.lp.week ? board.summary.lp.week.total : 13 %> tiap minggu.</p>
+<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB · Skor pencapaian = rata-rata PPG, Enrollment, Partisipasi dan Team player. PPG (selain hubungan) dan Enrollment dibandingkan dengan deklarasi yang seharusnya tercapai minggu ini (naik 1/13 tiap minggu, maksimal 100%). CS dan LS tetap dipantau, tapi tidak dihitung di skor.</p>
 
 <% if (lps.length > 1) { %>
   <nav class="chips chips-wrap no-print" aria-label="Pilih LP">
@@ -30,7 +30,7 @@
 
 <% if (tab === 'ringkasan') { %>
   <section class="card period">
-    <% if (s.lp && s.lp.expected !== null) { %>
+    <% if (s.lp && s.lp.week) { %>
       <div class="period-row">
         <div>
           <p class="eyebrow">Periode LP <%= s.lp.code %></p>
@@ -39,30 +39,26 @@
           <p class="muted small">Mulai <%= format.date(s.lp.startDate + 'T00:00:00+07:00') %> · <%= w.week === 0 ? w.total + ' minggu' : w.left > 0 ? 'sisa ' + w.left + ' minggu' : 'periode selesai' %></p>
         </div>
         <div class="period-expected">
-          <strong><%= Math.round(s.lp.expected) %>%</strong>
-          <small>target sampai minggu ini</small>
+          <strong><%= Math.round(s.lp.pace) %>%</strong>
+          <small>deklarasi yang harus tercapai minggu ini</small>
         </div>
       </div>
     <% } else { %>
       <p class="eyebrow">Periode LP <%= lp.code %></p>
-      <p class="muted small">Tanggal mulai program belum diatur, jadi target mingguan belum bisa dihitung.</p>
+      <p class="muted small">Tanggal mulai program belum diatur, jadi PPG dan Enrollment dibandingkan dengan seluruh deklarasi.</p>
     <% } %>
   </section>
 
   <div class="report-grid">
     <section class="section">
-      <div class="section-head"><h2>Summary</h2><%- include('partials/status-badge', { status: s.status }) %></div>
+      <div class="section-head"><h2>Summary</h2></div>
       <div class="stat-grid">
         <div class="card stat"><span class="stat-value"><%= s.members %></span><span class="stat-label">Peserta</span></div>
-        <div class="card stat"><span class="stat-value"><%= Math.round(s.score) %>%</span><span class="stat-label">Rata-rata<%= s.expected !== null ? ' · harus ' + Math.round(s.expected) + '%' : '' %></span></div>
-        <% if (s.expected !== null) { %>
-          <div class="card stat"><span class="stat-value tone-text-cs"><%= s.counts['on-track'] %></span><span class="stat-label">On track</span></div>
-          <div class="card stat"><span class="stat-value tone-text-ls"><%= s.counts.warning + s.counts.behind %></span><span class="stat-label">Tertinggal (<%= s.counts.warning %> sedikit, <%= s.counts.behind %> jauh)</span></div>
-        <% } %>
+        <div class="card stat"><span class="stat-value"><%= Math.round(s.score) %>%</span><span class="stat-label">Rata-rata pencapaian</span></div>
       </div>
       <div class="card report-compare">
         <% pillars.forEach((pl) => { %>
-          <%- include('partials/bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: s.pillars[pl.key], expected: s.expected, tone: pl.tone }) %>
+          <%- include('partials/bar-target', { label: pl.inScore ? pl.label : pl.label + ' (di luar skor)', value: s.pillars[pl.key], tone: pl.tone }) %>
         <% }) %>
       </div>
     </section>
@@ -74,7 +70,7 @@
           <li class="list-item">
             <%- include('partials/rank-badge', { rank: g.rank }) %>
             <span class="list-main"><a href="<%= link({ tab: 'individu', sg: g.id }) %>"><%= g.name %></a><small class="muted"><%= g.members %> peserta</small></span>
-            <% if (g.members) { %><%- include('partials/status-badge', { status: g.status }) %><% } %>
+            
             <strong class="rank-score"><%= Math.round(g.score) %>%</strong>
           </li>
         <% }) %>
@@ -97,19 +93,6 @@
         </ol>
       </section>
     <% } %>
-    <% if (s.attention.length) { %>
-      <section class="section">
-        <div class="section-head"><h2>Perlu perhatian</h2></div>
-        <ol class="list ranking-list">
-          <% s.attention.forEach((p) => { %>
-            <li class="list-item">
-              <span class="list-main"><a href="<%= link({ tab: 'individu' }) %>#peserta-<%= p.id %>"><%= p.name %></a><small class="muted">SG <%= p.sgName %> · <%= Math.round(p.score) %>% dari harus <%= Math.round(p.expected) %>%</small></span>
-              <%- include('partials/status-badge', { status: p.status }) %>
-            </li>
-          <% }) %>
-        </ol>
-      </section>
-    <% } %>
   </div>
 
   <section class="section">
@@ -117,7 +100,7 @@
     <div class="table-wrap card">
       <table class="report-table">
         <thead>
-          <tr><th>#</th><th>Nama</th><th>SG</th><th>PPG</th><th>Enroll</th><th>CS</th><th>LS</th><th>Skor</th><th>Status</th></tr>
+          <tr><th>#</th><th>Nama</th><th>SG</th><th>PPG</th><th>Enroll</th><th>Partisipasi</th><th>Team player</th><th>CS</th><th>LS</th><th>Skor</th></tr>
         </thead>
         <tbody>
           <% board.individuals.forEach((p) => { %>
@@ -127,10 +110,11 @@
               <td><%= p.sgName %></td>
               <td><%= Math.round(p.breakdown.ppg) %>%</td>
               <td><%= Math.round(p.breakdown.enrollment) %>%</td>
+              <td><%= Math.round(p.breakdown.participation) %>%</td>
+              <td><%= Math.round(p.breakdown.teamPlayer) %>%</td>
               <td><%= Math.round(p.breakdown.cs) %>%</td>
               <td><%= Math.round(p.breakdown.ls) %>%</td>
               <td><strong><%= Math.round(p.score) %>%</strong></td>
-              <td><%- include('partials/status-badge', { status: p.status }) %></td>
             </tr>
           <% }) %>
         </tbody>
@@ -156,8 +140,7 @@
             <%- include('partials/rank-badge', { rank: p.rank }) %>
             <span class="list-main">
               <%= p.name %>
-              <small class="muted">SG <%= p.sgName %> · PPG <%= Math.round(p.breakdown.ppg) %> · Enr <%= Math.round(p.breakdown.enrollment) %> · CS <%= Math.round(p.breakdown.cs) %> · LS <%= Math.round(p.breakdown.ls) %></small>
-              <%- include('partials/status-badge', { status: p.status }) %>
+              <small class="muted">SG <%= p.sgName %> · PPG <%= Math.round(p.breakdown.ppg) %> · Enr <%= Math.round(p.breakdown.enrollment) %> · Part <%= Math.round(p.breakdown.participation) %> · TP <%= Math.round(p.breakdown.teamPlayer) %></small>
             </span>
             <strong class="rank-score"><%= Math.round(p.score) %>%</strong>
           </summary>
