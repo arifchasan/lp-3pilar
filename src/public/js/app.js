@@ -156,6 +156,39 @@
     }, 0);
   });
 
+  /* ------------------------------------------------------------ copy text (100 Hours Game) */
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var source = document.querySelector(button.getAttribute('data-copy'));
+      if (!source) return;
+      var text = source.textContent;
+      var label = button.textContent;
+      function done(ok) {
+        button.textContent = ok ? 'Tersalin ✓' : 'Gagal menyalin, salin manual';
+        setTimeout(function () {
+          button.textContent = label;
+        }, 2000);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () {
+            done(true);
+          },
+          function () {
+            done(false);
+          },
+        );
+      } else {
+        var range = document.createRange();
+        range.selectNodeContents(source);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        done(document.execCommand('copy'));
+      }
+    });
+  });
+
   /* ------------------------------------------------------------ report print */
   document.querySelectorAll('[data-print]').forEach(function (button) {
     button.addEventListener('click', function () {

@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<header class="report-header">
+  <div class="report-brand">
+    <img src="/static/images/mark.svg" alt="" width="36" height="36" />
+    <div>
+      <p class="eyebrow">Progress &amp; checking result</p>
+      <h1>🔥 100 Hours Game · <%= title %></h1>
+    </div>
+  </div>
+</header>
+<p class="muted small">Diperbarui <%= format.dateTime(generatedAt) %> WIB ·
+  <% if (clock.over) { %>Waktu habis<% } else { %>sisa <%= clock.left.hours %> jam <%= clock.left.minutes %> menit<% } %>
+  · Deadline <%= clock.deadlineLabel %></p>
+
+<% if (lps.length > 1) { %>
+  <nav class="chips chips-wrap" aria-label="Pilih LP">
+    <% lps.forEach((l) => { %>
+      <a class="chip <%= l.id === lp.id ? 'is-active' : '' %>" href="/100-hour-game/laporan?lp=<%= encodeURIComponent(l.code) %>">LP <%= l.code %></a>
+    <% }) %>
+  </nav>
+<% } %>
+
+<%- include('_board', { board, targetFields, title, whatsapp }) %>
+<%- include('../partials/footer') %>

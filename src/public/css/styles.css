@@ -2753,3 +2753,337 @@ body.is-report .shell {
   height: 20px;
   stroke-width: 2.4;
 }
+
+/* ---------------------------------------------------------------- 100 Hours Game */
+.game-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(135deg, #fff1e5, #ffffff 70%);
+}
+
+.game-banner-emoji {
+  font-size: 1.8rem;
+}
+
+.game-banner-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-banner .icon {
+  color: var(--muted);
+}
+
+.game-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: linear-gradient(135deg, #fff1e5, #ffffff 75%);
+}
+
+.game-clock.is-over {
+  background: var(--danger-soft);
+}
+
+.game-clock-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--eyebrow);
+}
+
+.game-clock-main {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.game-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.game-steps a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.game-steps span,
+.game-num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--enroll);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.game-num {
+  margin-right: 8px;
+}
+
+.game-help {
+  padding: 0 2px;
+}
+
+#target,
+#ceklis-sg,
+#dashboard,
+.game-kind {
+  scroll-margin-top: 80px;
+}
+
+.target-summary {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.target-summary li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.target-summary span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.target-summary strong {
+  font-size: 1.3rem;
+}
+
+.target-form {
+  margin-top: 10px;
+}
+
+.target-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .target-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.game-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-kind-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.game-kind-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.game-kind-sg {
+  font-size: 1.3rem;
+}
+
+.game-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.game-item-toggle {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-tick {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-tick .check-box {
+  grid-row: span 2;
+}
+
+.game-item-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.game-item.is-done .game-tick {
+  border-color: var(--cs);
+  background: var(--cs-soft);
+}
+
+.game-item.is-done .check-box {
+  background: var(--cs);
+  color: #fff;
+}
+
+.game-add {
+  display: flex;
+  gap: 8px;
+}
+
+.game-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-add .button {
+  padding: 10px 16px;
+}
+
+.slot-group + .slot-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.slot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.slot-group .checklist {
+  margin-top: 8px;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .board-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+body.is-report .board-grid {
+  margin-top: 16px;
+}
+
+@media (min-width: 960px) {
+  body.is-report .board-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.board-card.is-mine {
+  box-shadow: inset 0 0 0 2px var(--enroll);
+}
+
+.board-total {
+  background: var(--ppg-soft);
+}
+
+.board-title {
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.board-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 4px;
+  font-size: 0.9rem;
+}
+
+.board-row .bar {
+  grid-column: 1 / -1;
+}
+
+.board-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-card summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.wa-text {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font:
+    0.82rem/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.board-title .badge {
+  background: var(--enroll-soft);
+  color: var(--enroll);
+}

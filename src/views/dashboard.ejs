@@ -5,6 +5,15 @@
   <h1>Halo, <%= currentUser.firstName %> 👋</h1>
 </section>
 
+<a href="/100-hour-game" class="card game-banner">
+  <span class="game-banner-emoji" aria-hidden="true">🔥</span>
+  <span class="game-banner-body">
+    <strong>100 Hours Game</strong>
+    <span class="muted small">Isi &amp; centang action step, IPS, enrollment, foto dan jingle SG</span>
+  </span>
+  <%- include('partials/icon', { name: 'arrow' }) %>
+</a>
+
 <% const pos = board.positions; %>
 <a href="/peringkat" class="card standing standing-link">
   <%- include('partials/ring', { value: board.me ? board.me.score : 0, tone: 'ppg', size: 'md', label: 'Skor total' }) %>

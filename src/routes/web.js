@@ -6,6 +6,7 @@ const page = require('../controllers/pageController');
 const onboarding = require('../controllers/onboardingController');
 const report = require('../controllers/reportController');
 const dapur = require('../controllers/dapurController');
+const game = require('../controllers/gameController');
 const {
   requireAuth,
   requireGuest,
@@ -19,6 +20,7 @@ const router = express.Router();
 
 // Laporan senior & koordinator: terbuka, tanpa login.
 router.get('/laporan', report.reportHeaders, report.show);
+router.get('/100-hour-game/laporan', report.reportHeaders, game.publicShow);
 
 // Masuk: email dulu, lalu password (peserta lama) atau data diri + password (peserta baru).
 router.get('/masuk', requireGuest, authController.showEmail);
@@ -90,6 +92,13 @@ router.post('/ls/target', writeLimiter, page.lsTarget);
 router.post('/ls/:id', writeLimiter, page.lsUpdate);
 router.post('/ls/:id/progress', writeLimiter, page.lsProgress);
 router.post('/ls/:id/hapus', writeLimiter, page.lsDelete);
+
+router.get('/100-hour-game', game.show);
+router.post('/100-hour-game/target', writeLimiter, game.targets);
+router.post('/100-hour-game/isi', writeLimiter, game.itemCreate);
+router.post('/100-hour-game/isi/:id/selesai', writeLimiter, game.itemDone);
+router.post('/100-hour-game/isi/:id/hapus', writeLimiter, game.itemDelete);
+router.post('/100-hour-game/ceklis', writeLimiter, game.check);
 
 router.get('/profil', page.profile);
 router.post('/profil', writeLimiter, page.profileUpdate);

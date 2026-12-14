@@ -1,0 +1,36 @@
+<%# 100 Hours Game dashboard. locals: board, targetFields, title, whatsapp, mySgId (optional) %>
+<% const pct = (m) => (m.target > 0 ? Math.min(100, (m.done / m.target) * 100) : 0); %>
+<% const rows = (metrics) => { %>
+  <ul class="board-rows">
+    <% targetFields.forEach((f) => { const m = metrics[f.key]; %>
+      <li class="board-row <%= m.complete ? 'is-complete' : '' %>">
+        <span class="board-label"><%= f.label %></span>
+        <span class="board-count"><strong><%= m.done %></strong>/<%= m.target %><%= m.complete ? ' ✅' : '' %></span>
+        <%- include('../partials/bar', { value: pct(m), tone: m.complete ? 'cs' : 'enroll' }) %>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<% if (board.active.length === 0) { %>
+  <p class="card muted">Belum ada SG dengan target 100 Hours Game.</p>
+<% } else { %>
+  <div class="board-grid">
+    <% board.active.forEach((sg) => { %>
+      <article class="card board-card <%= typeof mySgId !== 'undefined' && mySgId === sg.id ? 'is-mine' : '' %>">
+        <h3 class="board-title"><%= sg.name %><% if (typeof mySgId !== 'undefined' && mySgId === sg.id) { %> <span class="badge">SG kamu</span><% } %></h3>
+        <% rows(sg.metrics) %>
+      </article>
+    <% }) %>
+    <article class="card board-card board-total">
+      <h3 class="board-title">📊 Total <%= title %></h3>
+      <% rows(board.total) %>
+    </article>
+  </div>
+<% } %>
+
+<details class="card wa-card">
+  <summary>Teks laporan untuk WhatsApp</summary>
+  <pre class="wa-text" id="wa-text"><%= whatsapp %></pre>
+  <button type="button" class="button button-block" data-copy="#wa-text">Salin teks</button>
+</details>
